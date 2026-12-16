@@ -6,5 +6,4 @@
 	(lib (name "osh-logo") (type "KiCad") (uri "$(KIPRJMOD)/osh-logo.pretty") (options "") (descr ""))
 	(lib (name "switch") (type "KiCad") (uri "$(KIPRJMOD)/switch") (options "") (descr ""))
 	(lib (name "common") (type "KiCad") (uri "$(KIPRJMOD)/common.pretty") (options "") (descr ""))
-	(lib (name "YV") (type "KiCad") (uri "${KIPRJMOD}/YV.pretty") (options "") (descr ""))
 )

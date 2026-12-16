@@ -3784,7 +3784,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "YV-library:CAPX10U0M6V30-00"
+(symbol "YV-library:CAPX10U0M6V30-00"
 			(pin_numbers
 				(hide yes)
 			)
@@ -3796,7 +3796,7 @@
 			(on_board yes)
 			(in_pos_files yes)
 			(duplicate_pin_numbers_are_jumpers no)
-			(property "Reference" "C13"
+			(property "Reference" "C"
 				(at 1.524 2.286 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -3818,7 +3818,7 @@
 					(justify left)
 				)
 			)
-			(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+			(property "Footprint" "Capacitor_SMD:C_0402_1005Metric_Pad0.74x0.62mm_HandSolder"
 				(at 0.9652 -3.81 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -3829,7 +3829,7 @@
 					)
 				)
 			)
-			(property "Datasheet" ""
+			(property "Datasheet" "https://datasheet.lcsc.com/datasheet/pdf/65bc266350d348ca20afaa6e412e395a.pdf?productCode=C15525"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -3840,7 +3840,7 @@
 					)
 				)
 			)
-			(property "Description" "Cap X5R, 10uF, 6.3V, ±20%, 0402"
+			(property "Description" "CAP, 10uF, 0402, X5R, 6.3V, ±20%"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -3961,7 +3961,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "YV-library:RES100KM-00"
+(symbol "YV-library:RES100KM-00"
 			(pin_numbers
 				(hide yes)
 			)
@@ -3973,7 +3973,7 @@
 			(on_board yes)
 			(in_pos_files yes)
 			(duplicate_pin_numbers_are_jumpers no)
-			(property "Reference" "R9"
+			(property "Reference" "R"
 				(at -2.794 0.254 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -4004,7 +4004,7 @@
 					)
 				)
 			)
-			(property "Datasheet" ""
+			(property "Datasheet" "https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf?productCode=C25741"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -4015,7 +4015,7 @@
 					)
 				)
 			)
-			(property "Description" "Res, 100kΩ, 50V, 62.5mW, Thick Film, ±1%, ±100ppm/℃, 0402,  -55℃~+155℃"
+			(property "Description" "RES, 100kΩ, 0402, 62.5mW, ±1%, Thick Film, 50V, ±100ppm/℃, -55℃~+155℃"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -4123,7 +4123,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "YV-library:TPS61170"
+(symbol "YV-library:PWR-000-004"
 			(exclude_from_sim no)
 			(in_bom yes)
 			(on_board yes)
@@ -4171,7 +4171,7 @@
 					)
 				)
 			)
-			(property "Description" "Boost, Buck-Boost, Flyback, SEPIC Switching Regulator IC Positive Adjustable 3V-18V to 3V-38V 1 Output 960mA (Switch)"
+			(property "Description" "PWR, DC-DC Boost/Flyback/SEPIC, 3V~18V in, 3V~38V out, 960mA, WSON-6 (2x2)"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -4193,6 +4193,17 @@
 					)
 				)
 			)
+			(property "PartNumber" "TPS61170DRVR"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
 			(property "ki_keywords" "TPS61170, DC-DC, step-up"
 				(at 0 0 0)
 				(show_name no)
@@ -4204,17 +4215,16 @@
 					)
 				)
 			)
-			(symbol "TPS61170_1_1"
+			(symbol "PWR-000-004_1_1"
 				(rectangle
 					(start -6.35 6.35)
 					(end 7.62 -7.62)
 					(stroke
-						(width 0)
+						(width 0.254)
 						(type solid)
 					)
 					(fill
-						(type color)
-						(color 255 255 204 1)
+						(type background)
 					)
 				)
 				(pin input line
@@ -4346,7 +4356,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "YV-library:TPS63700"
+(symbol "YV-library:PWR-000-005"
 			(exclude_from_sim no)
 			(in_bom yes)
 			(on_board yes)
@@ -4362,7 +4372,7 @@
 					)
 				)
 			)
-			(property "Value" "TPS63700"
+			(property "Value" "TPS63700DRCR"
 				(at 14.732 -18.034 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -4372,7 +4382,7 @@
 					)
 				)
 			)
-			(property "Footprint" "Package_SON:Texas_S-PWSON-N10_ThermalVias"
+			(property "Footprint" "YV:Texas_DRC0010J_ThermalVias"
 				(at 40.64 -13.97 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -4394,7 +4404,7 @@
 					)
 				)
 			)
-			(property "Description" "Buck-Boost Switching Regulator IC Negative Adjustable -2V 1 Output 360mA 10-VFDFN Exposed Pad"
+			(property "Description" "PWR, DC-DC Inverting Buck-Boost, -2V~-15V out, 360mA, 10-VFDFN, -40℃~+85℃"
 				(at 67.818 -18.796 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -4416,7 +4426,7 @@
 					)
 				)
 			)
-			(property "PartNumber" "TPS63700DRDR"
+			(property "PartNumber" "TPS63700DRCR"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -4438,17 +4448,16 @@
 					)
 				)
 			)
-			(symbol "TPS63700_1_1"
+			(symbol "PWR-000-005_1_1"
 				(rectangle
 					(start -6.35 6.35)
 					(end 11.43 -16.51)
 					(stroke
-						(width 0)
+						(width 0.254)
 						(type solid)
 					)
 					(fill
-						(type color)
-						(color 255 255 204 1)
+						(type background)
 					)
 				)
 				(pin output line
@@ -8997,7 +9006,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric_Pad0.74x0.62mm_HandSolder"
 			(at 127.9652 118.11 0)
 			(hide yes)
 			(show_name no)
@@ -9008,7 +9017,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://datasheet.lcsc.com/datasheet/pdf/65bc266350d348ca20afaa6e412e395a.pdf?productCode=C15525"
 			(at 127 114.3 0)
 			(hide yes)
 			(show_name no)
@@ -9019,7 +9028,7 @@
 				)
 			)
 		)
-		(property "Description" "Cap X5R, 10uF, 6.3V, ±20%, 0402"
+		(property "Description" "CAP, 10uF, 0402, X5R, 6.3V, ±20%"
 			(at 127 114.3 0)
 			(hide yes)
 			(show_name no)
@@ -9745,7 +9754,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric_Pad0.74x0.62mm_HandSolder"
 			(at 144.4752 173.99 0)
 			(hide yes)
 			(show_name no)
@@ -9756,7 +9765,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://datasheet.lcsc.com/datasheet/pdf/65bc266350d348ca20afaa6e412e395a.pdf?productCode=C15525"
 			(at 143.51 170.18 0)
 			(hide yes)
 			(show_name no)
@@ -9767,7 +9776,7 @@
 				)
 			)
 		)
-		(property "Description" "Cap X5R, 10uF, 6.3V, ±20%, 0402"
+		(property "Description" "CAP, 10uF, 0402, X5R, 6.3V, ±20%"
 			(at 143.51 170.18 0)
 			(hide yes)
 			(show_name no)
@@ -10149,7 +10158,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf?productCode=C25741"
 			(at 73.66 44.45 0)
 			(hide yes)
 			(show_name no)
@@ -10160,7 +10169,7 @@
 				)
 			)
 		)
-		(property "Description" "Res, 100kΩ, 50V, 62.5mW, Thick Film, ±1%, ±100ppm/℃, 0402,  -55℃~+155℃"
+		(property "Description" "RES, 100kΩ, 0402, 62.5mW, ±1%, Thick Film, 50V, ±100ppm/℃, -55℃~+155℃"
 			(at 73.66 44.45 0)
 			(hide yes)
 			(show_name no)
@@ -10409,7 +10418,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric_Pad0.74x0.62mm_HandSolder"
 			(at 59.3852 48.26 0)
 			(hide yes)
 			(show_name no)
@@ -10420,7 +10429,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://datasheet.lcsc.com/datasheet/pdf/65bc266350d348ca20afaa6e412e395a.pdf?productCode=C15525"
 			(at 58.42 44.45 0)
 			(hide yes)
 			(show_name no)
@@ -10431,7 +10440,7 @@
 				)
 			)
 		)
-		(property "Description" "Cap X5R, 10uF, 6.3V, ±20%, 0402"
+		(property "Description" "CAP, 10uF, 0402, X5R, 6.3V, ±20%"
 			(at 58.42 44.45 0)
 			(hide yes)
 			(show_name no)
@@ -11705,7 +11714,7 @@
 		)
 	)
 	(symbol
-		(lib_id "YV-library:TPS63700")
+		(lib_id "YV-library:PWR-000-005")
 		(at 194.31 102.87 0)
 		(unit 1)
 		(body_style 1)
@@ -11726,7 +11735,7 @@
 				)
 			)
 		)
-		(property "Value" "TPS63700"
+		(property "Value" "TPS63700DRCR"
 			(at 196.85 93.98 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11736,7 +11745,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Package_SON:Texas_S-PWSON-N10_ThermalVias"
+		(property "Footprint" "YV:Texas_DRC0010J_ThermalVias"
 			(at 234.95 116.84 0)
 			(hide yes)
 			(show_name no)
@@ -11758,7 +11767,7 @@
 				)
 			)
 		)
-		(property "Description" "Buck-Boost Switching Regulator IC Negative Adjustable -2V 1 Output 360mA 10-VFDFN Exposed Pad"
+		(property "Description" "PWR, DC-DC Inverting Buck-Boost, -2V~-15V out, 360mA, 10-VFDFN, -40℃~+85℃"
 			(at 262.128 121.666 0)
 			(hide yes)
 			(show_name no)
@@ -11780,7 +11789,7 @@
 				)
 			)
 		)
-		(property "PartNumber" "TPS63700DRDR"
+		(property "PartNumber" "TPS63700DRCR"
 			(at 194.31 102.87 0)
 			(hide yes)
 			(show_name no)
@@ -13068,7 +13077,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric_Pad0.74x0.62mm_HandSolder"
 			(at 162.2552 107.95 0)
 			(hide yes)
 			(show_name no)
@@ -13079,7 +13088,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://datasheet.lcsc.com/datasheet/pdf/65bc266350d348ca20afaa6e412e395a.pdf?productCode=C15525"
 			(at 161.29 104.14 0)
 			(hide yes)
 			(show_name no)
@@ -13090,7 +13099,7 @@
 				)
 			)
 		)
-		(property "Description" "Cap X5R, 10uF, 6.3V, ±20%, 0402"
+		(property "Description" "CAP, 10uF, 0402, X5R, 6.3V, ±20%"
 			(at 161.29 104.14 0)
 			(hide yes)
 			(show_name no)
@@ -13667,7 +13676,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf?productCode=C25741"
 			(at 241.3 106.68 0)
 			(hide yes)
 			(show_name no)
@@ -13678,7 +13687,7 @@
 				)
 			)
 		)
-		(property "Description" "Res, 100kΩ, 50V, 62.5mW, Thick Film, ±1%, ±100ppm/℃, 0402,  -55℃~+155℃"
+		(property "Description" "RES, 100kΩ, 0402, 62.5mW, ±1%, Thick Film, 50V, ±100ppm/℃, -55℃~+155℃"
 			(at 241.3 106.68 0)
 			(hide yes)
 			(show_name no)
@@ -13963,7 +13972,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf?productCode=C25741"
 			(at 21.59 44.45 0)
 			(hide yes)
 			(show_name no)
@@ -13974,7 +13983,7 @@
 				)
 			)
 		)
-		(property "Description" "Res, 100kΩ, 50V, 62.5mW, Thick Film, ±1%, ±100ppm/℃, 0402,  -55℃~+155℃"
+		(property "Description" "RES, 100kΩ, 0402, 62.5mW, ±1%, Thick Film, 50V, ±100ppm/℃, -55℃~+155℃"
 			(at 21.59 44.45 0)
 			(hide yes)
 			(show_name no)
@@ -14650,7 +14659,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric_Pad0.74x0.62mm_HandSolder"
 			(at 176.2252 43.18 0)
 			(hide yes)
 			(show_name no)
@@ -14661,7 +14670,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://datasheet.lcsc.com/datasheet/pdf/65bc266350d348ca20afaa6e412e395a.pdf?productCode=C15525"
 			(at 175.26 39.37 0)
 			(hide yes)
 			(show_name no)
@@ -14672,7 +14681,7 @@
 				)
 			)
 		)
-		(property "Description" "Cap X5R, 10uF, 6.3V, ±20%, 0402"
+		(property "Description" "CAP, 10uF, 0402, X5R, 6.3V, ±20%"
 			(at 175.26 39.37 0)
 			(hide yes)
 			(show_name no)
@@ -14997,7 +15006,7 @@
 		)
 	)
 	(symbol
-		(lib_id "YV-library:TPS61170")
+		(lib_id "YV-library:PWR-000-004")
 		(at 200.66 46.99 0)
 		(unit 1)
 		(body_style 1)
@@ -15049,7 +15058,7 @@
 				)
 			)
 		)
-		(property "Description" "Boost, Buck-Boost, Flyback, SEPIC Switching Regulator IC Positive Adjustable 3V-18V to 3V-38V 1 Output 960mA (Switch)"
+		(property "Description" "PWR, DC-DC Boost/Flyback/SEPIC, 3V~18V in, 3V~38V out, 960mA, WSON-6 (2x2)"
 			(at 200.66 46.99 0)
 			(hide yes)
 			(show_name no)
@@ -15068,6 +15077,17 @@
 			(effects
 				(font
 					(size 1.524 1.524)
+				)
+			)
+		)
+		(property "PartNumber" "TPS61170DRVR"
+			(at 200.66 46.99 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
 				)
 			)
 		)
@@ -16833,7 +16853,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric_Pad0.74x0.62mm_HandSolder"
 			(at 103.8352 173.99 0)
 			(hide yes)
 			(show_name no)
@@ -16844,7 +16864,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://datasheet.lcsc.com/datasheet/pdf/65bc266350d348ca20afaa6e412e395a.pdf?productCode=C15525"
 			(at 102.87 170.18 0)
 			(hide yes)
 			(show_name no)
@@ -16855,7 +16875,7 @@
 				)
 			)
 		)
-		(property "Description" "Cap X5R, 10uF, 6.3V, ±20%, 0402"
+		(property "Description" "CAP, 10uF, 0402, X5R, 6.3V, ±20%"
 			(at 102.87 170.18 0)
 			(hide yes)
 			(show_name no)
@@ -17297,7 +17317,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf?productCode=C25741"
 			(at 114.3 66.04 0)
 			(hide yes)
 			(show_name no)
@@ -17308,7 +17328,7 @@
 				)
 			)
 		)
-		(property "Description" "Res, 100kΩ, 50V, 62.5mW, Thick Film, ±1%, ±100ppm/℃, 0402,  -55℃~+155℃"
+		(property "Description" "RES, 100kΩ, 0402, 62.5mW, ±1%, Thick Film, 50V, ±100ppm/℃, -55℃~+155℃"
 			(at 114.3 66.04 0)
 			(hide yes)
 			(show_name no)
