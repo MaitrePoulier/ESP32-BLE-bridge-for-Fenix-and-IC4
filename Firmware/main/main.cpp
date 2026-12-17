@@ -5,6 +5,7 @@
 #include "MyWifi.h"
 #include "Cellular.h"
 #include "Batt.h"
+#include "Buzzer.h"
 
 #include "esp_system.h"
 #include "esp_heap_caps.h"
@@ -96,6 +97,9 @@ static void setup() {
 
   // Battery ADC: 12-bit resolution, 6 dB attenuation (optimal for ~1.25V - 1.85V input)
   batt_init();
+
+  // Buzzer (silent until something plays)
+  Buzzer_init();
 
   // IC4 Bridge: NimBLE host task (core 0), GATT server and IC4 client start by themselves
   Ble_init();

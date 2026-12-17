@@ -8,6 +8,9 @@
     #define I2S_SD      25   // DATA OUT
     #define I2S_SCK     27   // BCLK
 
+    //********************* Buzzer *********************
+    #define BUZZER_PIN  32   // Piezo PKMCS1818E20A0-R1 to GND (LEDC PWM)
+
     //********************* Battery *********************
     #define BattPin     39   // GPIO39 = ADC1 channel 3
 

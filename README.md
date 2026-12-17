@@ -24,6 +24,7 @@ Touching the screen shows a diagnostic page for the IC4 link.
 * Low noise +/- 12.4 V going to the mezzanine to power the audio op-amps
 * I2S port going to the mezzanine
 * MHS 4.0" screen (ST7796S, 480 x 320) with touch (XPT2046)
+* Piezo buzzer Murata PKMCS1818E20A0-R1 on IO32 (PWM), volume calibrated per note (A4 = 440 Hz)
 * Fits inside a Pelican 1040 Micro Case
 
 The IC4 Bridge uses no mezzanine (no audio): the +/- 12.4 V and the I2S port are unused.
@@ -46,9 +47,11 @@ idf.py -p /dev/ttyUSB0 flash monitor
 ```
 
 * `main/` : application sources, `main/include/` : headers
-* `main/include/Config.h` : pins of the board (screen, touch, I2S, battery), bridge constants, heart rate and
+* `main/include/Config.h` : pins of the board (screen, touch, I2S, battery, buzzer), bridge constants, heart rate and
   cadence zones
 * `sdkconfig.defaults` : project configuration (PSRAM, flash 8 MB, LVGL and its fonts, NimBLE, watchdog, core dump)
+* `test/buzzer/` : stand-alone buzzer test, and the microphone measurement that gave the volume calibration
+  (`main/Buzzer.c`)
 * `main/idf_component.yml` : external components (LVGL), downloaded in `managed_components/`
 
 Serial console (115200 bauds, ANSI terminal such as Tera Term or `idf.py monitor`; opening the port resets the

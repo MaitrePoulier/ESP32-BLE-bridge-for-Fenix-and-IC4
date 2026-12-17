@@ -5,6 +5,7 @@ idf_component_register(
         "Ble.c"
         "BleServer.c"
         "Bridge.c"
+        "Buzzer.c"
         "BridgeScreen.cpp"
         "Cellular.cpp"
         "Console.cpp"
@@ -23,6 +24,7 @@ idf_component_register(
         bt
         console
         esp_driver_gpio
+        esp_driver_ledc
         esp_driver_spi
         esp_driver_uart
         esp_lcd
