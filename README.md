@@ -17,7 +17,13 @@ On its 4" touch screen, next to the bike, 5 screens changed by the ‹ › butto
 
 Specification: `Firmware/INSTRUCTIONS_CLAUDE_CODE_UI.md`.
 
-![IC4 Bridge screen](Design/IC4-Bridge-screen.png)
+| Connexions | Zone 2 | Intervalles |
+|---|---|---|
+| ![Connexions](Design/screens/1-connexions.png) | ![Zone 2](Design/screens/2-zone2.png) | ![Intervalles](Design/screens/3-intervalles.png) |
+| **Test LT1** | **Zones de FC** | |
+| ![Test LT1](Design/screens/4-test-lt1.png) | ![Zones de FC](Design/screens/5-zones-fc.png) | |
+
+Captures of the screen of the bridge (`ui shot`), without the IC4, with the Fenix and the HRM 600 connected.
 
 ![ESP32 BaseBoard Picture](Design/ESP32-BaseBoard.png)
 
@@ -52,7 +58,8 @@ idf.py -p /dev/ttyUSB0 flash monitor
 * `main/` : application sources, `main/include/` : headers
 * `main/include/Config.h` : pins of the board (screen, touch, I2S, battery, buzzer), bridge constants, heart rate and
   cadence zones
-* `sdkconfig.defaults` : project configuration (PSRAM, flash 8 MB, LVGL and its fonts, NimBLE, watchdog, core dump)
+* `sdkconfig.defaults` : project configuration (PSRAM, flash 8 MB in QIO at 80 MHz, LVGL and its fonts, NimBLE,
+  SNTP, watchdog, core dump)
 * `test/buzzer/` : stand-alone buzzer test, and the microphone measurement that gave the volume calibration
   (`main/Buzzer.c`)
 * `main/idf_component.yml` : external components (LVGL), downloaded in `managed_components/`
@@ -63,7 +70,7 @@ board): type `help`.
 * `bridge` (status of the links, last FTMS frame decoded, data sent), `bridge raw [off]` (every frame),
   `bridge log [clear]` (event log), `bridge unpair` (erase the bonds kept by the bridge)
 * `hrm` (strap, battery, heart rate), `hrm forget` (forget the saved strap)
-* `wifi list|scan|connect|forget` (networks used for the time of day), `touch cal|test`, `ui perf|benchmark|page <0-4>`,
+* `wifi list|scan|connect|forget` (networks used for the time of day), `touch cal|test`, `ui perf|benchmark|page <0-4>|shot`,
   `restart`
 
 After a crash (event log: "Boot N (PANIC)"), the core dump kept in flash is read with `idf.py coredump-info`.
@@ -117,7 +124,8 @@ Barlow / Barlow Condensed (and Noto for `α → ♥ ✓`), SIL Open Font License
    every 5 s). The first strap named "HRM 600" / "HRM600" is saved; `hrm forget` to change.
 4. IC4 console: do not pair "IC4 Bridge" as its heart rate sensor (see below).
 5. Time of day (optional): save a WiFi network in the serial console with `wifi connect <ssid> [password]`. At each
-   boot the bridge gets the time over WiFi (SNTP), then turns the WiFi off.
+   boot the bridge gets the time over WiFi (SNTP: pool.ntp.org, time.google.com, time.cloudflare.com, the next one
+   when a server does not answer), about 12 s after power-on, then turns the WiFi off.
 
 ### Fenix side (peripheral)
 
@@ -164,8 +172,8 @@ Barlow / Barlow Condensed (and Noto for `α → ♥ ✓`), SIL Open Font License
 * User interface in `Firmware/main/ui`, specified in `Firmware/INSTRUCTIONS_CLAUDE_CODE_UI.md`: 5 screens in a loop,
   Connexions → Zone 2 → Intervalles → Test LT1 → Zones de FC, changed by the ‹ › buttons on each side of the page
   dots (a swipe did not work well on the resistive screen). Starts on Connexions.
-* Garmin style, black background, Barlow fonts. Top bar: screen name, page dots, state of the 3 links, time of day
-  (SNTP over WiFi at boot, then the WiFi driver is released; empty until the time is known).
+* Garmin style, black background, Barlow fonts. Top bar: screen name, ‹ page dots ›, time of day (SNTP over WiFi at
+  boot, then the WiFi driver is released; grey "--:--" until the time is known), state of the 3 links.
 * Gauges: 270 degree arcs of 5 segments of 50 degrees, a dot in the colour of the current segment.
 * RR intervals of the HRM 600: artifacts corrected (missed or extra beat, other), DFA α1 every 5 s over the last
   2 minutes.
@@ -174,6 +182,15 @@ Barlow / Barlow Condensed (and Noto for `α → ♥ ✓`), SIL Open Font License
   confirmed after 3 s and repeated every 30 s; LT1 test: 3 beeps at each new stage, one at the end of the
   stabilisation minute, the same alerts for the power (target ± 8 W, confirmed after 4 s); a short tune at the end;
   two low beeps if the IC4 or the heart rate is lost while pedalling.
+* Speed (`ui benchmark`, LVGL demo, average of 16 scenes): 23 FPS, 21 ms of rendering (17 FPS and 44 ms before):
+  flash in QIO at 80 MHz and PSRAM at 80 MHz (code and fonts are read from flash), `memcpy` / strings / `printf` of
+  the C library for LVGL. A screen change takes 40 to 70 ms (`ui page`), at least 27 ms to send it over SPI at
+  80 MHz. Idle, the LVGL loop uses 6 % of its core: the touch screen is read in full only when pressed.
+* Memory: the objects of the UI are created in PSRAM (85 KB); the internal SRAM stays for the draw buffers
+  (2 x 32 lines, DMA), the BLE and the WiFi. The WiFi buffers must stay in internal SRAM
+  (`SPIRAM_TRY_ALLOCATE_WIFI_LWIP` off): in PSRAM the WiFi no longer sent its frames and the time sync failed.
+* Tearing in full screen animations (LVGL benchmark): the MHS 4.0" display gives no TE (vertical sync) signal on its
+  connector, the flush cannot follow the refresh of the panel. The UI only redraws small areas.
 * Heart rate zones, settings of the intervals and of the LT1 test, the last 10 LT1 tests (and the stages of the
   latest) are saved in flash (NVS partition `nvs_ui`), only when they change.
 
@@ -183,6 +200,10 @@ Barlow / Barlow Condensed (and Noto for `α → ♥ ✓`), SIL Open Font License
   seen, first FTMS frames of each connection (`bridge log`).
 * Task watchdog: the board restarts if the LVGL loop or an idle task stops for 10 s.
 * Core dump to the `coredump` partition after a crash.
+* Tests of 2026-12-18 (serial console scripts): 20 min with the Fenix and the HRM 600 connected, screens changed
+  every 30 s: no restart, internal SRAM flat (88 KB free); the Fenix taken out of range came back alone in 1 to 4 s.
+  70 restarts (`restart` and EN reset, some in the middle of the start): Fenix connected 4 to 7 s after power-on,
+  time 12 s, HRM 600 subscribed 15 s, every time after the SNTP fix (before it: no time once in 40).
 
 ### Status
 

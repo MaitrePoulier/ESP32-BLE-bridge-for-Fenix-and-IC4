@@ -5,6 +5,7 @@
 
 #include <stdio.h>
 #include "esp_timer.h"
+#include "esp_log.h"
 #include "esp_task_wdt.h"
 #include "esp_heap_caps.h"
 #include "freertos/FreeRTOS.h"
@@ -285,6 +286,46 @@ static void benchmark_start(void)
   lv_demo_benchmark();
 }
 
+//*********************** Screen capture (console "ui shot") ***********************
+// Snapshot of the displayed screen (without the layer top) in RGB565, printed in base64, one pixel row per line between
+// "SHOT BEGIN <w> <h>" and "SHOT END". The PC turns it into a PNG (README pictures).
+
+static void base64_line(const uint8_t *data, size_t len)
+{
+  static const char B64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  char out[5] = {};
+  for (size_t i = 0; i < len; i += 3) {
+    const uint32_t n = (uint32_t)data[i] << 16 | (i + 1 < len ? (uint32_t)data[i + 1] << 8 : 0) |
+                       (i + 2 < len ? data[i + 2] : 0);
+    out[0] = B64[(n >> 18) & 63];
+    out[1] = B64[(n >> 12) & 63];
+    out[2] = i + 1 < len ? B64[(n >> 6) & 63] : '=';
+    out[3] = i + 2 < len ? B64[n & 63] : '=';
+    fputs(out, stdout);
+  }
+  fputc('\n', stdout);
+}
+
+static void screen_shot(void)
+{
+  lv_draw_buf_t *snap = lv_snapshot_take(lv_screen_active(), LV_COLOR_FORMAT_RGB565);
+  if (snap == NULL) {
+    printf("ui shot: snapshot failed (memory)\n");
+    return;
+  }
+  const uint32_t w = snap->header.w, h = snap->header.h;
+  esp_log_level_set("*", ESP_LOG_NONE);   // The logs of the other tasks would cut the lines
+  printf("SHOT BEGIN %lu %lu\n", (unsigned long)w, (unsigned long)h);
+  for (uint32_t y = 0; y < h; y++) {
+    base64_line(snap->data + y * snap->header.stride, w * 2);
+    if ((y & 15) == 0) esp_task_wdt_reset();   // About 30 s at 115200 bauds
+  }
+  printf("SHOT END\n");
+  fflush(stdout);
+  esp_log_level_set("*", (esp_log_level_t)CONFIG_LOG_DEFAULT_LEVEL);
+  lv_draw_buf_destroy(snap);
+}
+
 //*********************** UI performance (console "ui perf") ***********************
 
 static lv_observer_t *s_uiperf_observer = nullptr;
@@ -352,7 +393,7 @@ static void uiperf_set(bool on)
 //*********************** Requests from the console ***********************
 // LVGL is not thread-safe: the console task posts a request, the LVGL loop (app_main) runs it and gives s_done back
 
-enum gui_request_t { GUI_REQ_TOUCH_CAL, GUI_REQ_TOUCH_TEST, GUI_REQ_BENCHMARK, GUI_REQ_PERF_ON, GUI_REQ_PERF_OFF, GUI_REQ_PAGE };   // GUI_REQ_PAGE + n: screen n
+enum gui_request_t { GUI_REQ_TOUCH_CAL, GUI_REQ_TOUCH_TEST, GUI_REQ_BENCHMARK, GUI_REQ_PERF_ON, GUI_REQ_PERF_OFF, GUI_REQ_SHOT, GUI_REQ_PAGE };   // GUI_REQ_PAGE + n: screen n
 
 static QueueHandle_t s_requests = NULL;
 static SemaphoreHandle_t s_done = NULL;
@@ -376,6 +417,7 @@ void Gui_requestTouchCalibrate(void) { gui_request(GUI_REQ_TOUCH_CAL); }
 void Gui_requestTouchTest(void)      { gui_request(GUI_REQ_TOUCH_TEST); }
 void Gui_requestBenchmark(void)      { gui_request(GUI_REQ_BENCHMARK); }
 void Gui_requestUiPerf(bool on)      { gui_request(on ? GUI_REQ_PERF_ON : GUI_REQ_PERF_OFF); }
+void Gui_requestShot(void)           { gui_request(GUI_REQ_SHOT); }
 void Gui_requestPage(int page)       { gui_request((gui_request_t)(GUI_REQ_PAGE + page)); }
 
 void Gui_processRequests(void)
@@ -388,6 +430,7 @@ void Gui_processRequests(void)
       case GUI_REQ_BENCHMARK:  benchmark_start();   break;
       case GUI_REQ_PERF_ON:    uiperf_set(true);    break;
       case GUI_REQ_PERF_OFF:   uiperf_set(false);   break;
+      case GUI_REQ_SHOT:       screen_shot();       break;
       default:
         if (req >= GUI_REQ_PAGE) Ui_showPage(req - GUI_REQ_PAGE);
         break;

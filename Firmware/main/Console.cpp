@@ -351,7 +351,14 @@ static int ui_page(int argc, char **argv) {
     return 0;
 }
 
+static int ui_shot(int argc, char **argv) {
+    Gui_requestShot();
+    return 0;
+}
+
 static const subcmd_t ui_subs[] = {
+    {"shot", "", 0, 0, &ui_shot,
+     "Print the displayed screen (RGB565, one base64 line per pixel row): pictures of the README."},
     {"page", "<0-4>", 1, 1, &ui_page,
      "Show a screen: 0 Connexions, 1 Zone 2, 2 Intervalles, 3 Test LT1, 4 Zones de FC."},
     {"perf", "[off]", 0, 1, &ui_perf,

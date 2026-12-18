@@ -37,7 +37,11 @@
     #define SPI_TOUCH_FREQUENCY   2500000
 
     //********************* Time of day (WiFi + SNTP) *********************
-    #define SNTP_SERVER  "pool.ntp.org"
+    // 3 servers (CONFIG_LWIP_SNTP_MAX_SERVERS): lwIP asks the next one when a request gets no answer. With only
+    // pool.ntp.org, 1 boot in 40 had no time (no answer within the 30 s of the sync)
+    #define SNTP_SERVER_1  "pool.ntp.org"
+    #define SNTP_SERVER_2  "time.google.com"
+    #define SNTP_SERVER_3  "time.cloudflare.com"
     #define TIMEZONE     "EST5EDT,M3.2.0,M11.1.0"
 
     //********************* IC4 Bridge (BLE) *********************

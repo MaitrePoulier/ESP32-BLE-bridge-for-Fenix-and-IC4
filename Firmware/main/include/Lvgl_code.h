@@ -19,6 +19,7 @@
     void Gui_requestTouchTest(void);      // Prints the touched points for 10 s
     void Gui_requestBenchmark(void);      // Starts lv_demo_benchmark (results printed at the end)
     void Gui_requestUiPerf(bool on);      // LVGL measurements printed every second
+    void Gui_requestShot(void);           // Prints the displayed screen (RGB565, base64)
     void Gui_requestPage(int page);       // Shows screen page (0 Connexions ... 4 Zones de FC)
 
 #endif

@@ -137,7 +137,7 @@ void MyWifiInit(void)
     // A failure leaves the WiFi disabled (s_wifi_lock stays null: every operation is refused) instead of restarting
     // the board. WiFi/IP events: event loop, independent of the driver initialisation. SNTP is started when the IP is
     // obtained (see wifi_event_handler).
-    esp_sntp_config_t sntp_config = ESP_NETIF_SNTP_DEFAULT_CONFIG(SNTP_SERVER);
+    esp_sntp_config_t sntp_config = ESP_NETIF_SNTP_DEFAULT_CONFIG_MULTIPLE(3, ESP_SNTP_SERVER_LIST(SNTP_SERVER_1, SNTP_SERVER_2, SNTP_SERVER_3));
     sntp_config.start = false;
     sntp_config.sync_cb = time_sync_cb;
     esp_err_t err = esp_netif_init();
