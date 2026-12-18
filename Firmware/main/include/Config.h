@@ -75,24 +75,7 @@
     #define BLE_BACKOFF_MIN_MS      1000
     #define BLE_BACKOFF_MAX_MS      30000
 
-    // Diagnostic screen refresh (30 Hz)
-    #define UI_REFRESH_MS           33
-
-    // Training zones shown on the screen gauges (each band is as wide as its span of values)
-    // Cadence zones (rpm, lower bound of each zone), same colours as the heart rate zones: Z3 (green) is the target
-    #define CADENCE_Z1_MIN          50              // Too slow
-    #define CADENCE_Z2_MIN          60              // Slow
-    #define CADENCE_Z3_MIN          80              // Target
-    #define CADENCE_Z4_MIN          95              // Fast
-    #define CADENCE_Z5_MIN          105             // Very fast
-    #define CADENCE_Z5_MAX          120
-    // Heart rate zones (bpm, lower bound of each zone): Z1 92-117, Z2 118-132, Z3 133-155, Z4 156-165, Z5 166-183
-    #define HR_Z1_MIN               92              // Recovery
-    #define HR_Z2_MIN               118             // Base endurance
-    #define HR_Z3_MIN               133             // Tempo
-    #define HR_Z4_MIN               156             // Threshold
-    #define HR_Z5_MIN               166             // Anaerobic
-    #define HR_Z5_MAX               183
+    // Heart rate zones, interval and LT1 test settings of the screen: main/ui (saved in flash, partition nvs_ui)
 
     //Define the random number source
     //static inline int32_t console_random(void){return rng_read();}

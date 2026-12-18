@@ -23,7 +23,7 @@
 
 // IC4 Bridge
 #include "Ble.h"
-#include "BridgeScreen.h"
+#include "ui_main.h"
 #include "EventLog.h"
 
 static lv_display_t * disp;
@@ -90,8 +90,8 @@ static void setup() {
   lv_indev_set_type(indev, LV_INDEV_TYPE_POINTER);
   lv_indev_set_read_cb(indev, my_touchpad_read);
 
-  // Diagnostic screen of the IC4 Bridge; the LVGL benchmark is started by the console (ui benchmark)
-  BridgeScreen_create();
+  // User interface: 5 screens changed by the ‹ › buttons of the top bar (main/ui); the LVGL benchmark is started by the console (ui benchmark)
+  Ui_create();
 
   //**************************
 

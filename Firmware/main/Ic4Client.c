@@ -98,6 +98,25 @@ static void retry_cb(struct ble_npl_event *ev)
     if (s_conn == BLE_HS_CONN_HANDLE_NONE) scan();
 }
 
+// Screen "Réessayer": the wait before the next attempt is cut short, and the backoff starts again from its minimum
+static struct ble_npl_event s_retry_now_event;
+
+static void retry_now_cb(struct ble_npl_event *ev)
+{
+    Bridge_lock();
+    const bool waiting = (g_bridge.ic4_state == LINK_BACKOFF);
+    Bridge_unlock();
+    if (!waiting || s_conn != BLE_HS_CONN_HANDLE_NONE) return;
+    ble_npl_callout_stop(&s_retry_timer);
+    s_backoff_ms = BLE_BACKOFF_MIN_MS;
+    scan();
+}
+
+void Ic4_retryNow(void)
+{
+    ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &s_retry_now_event);
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // IC4 address, kept in NVS
 // ---------------------------------------------------------------------------------------------------------------
@@ -662,6 +681,7 @@ void Ic4_init(void)
 {
     ble_npl_callout_init(&s_retry_timer, nimble_port_get_dflt_eventq(), retry_cb, NULL);
     ble_npl_callout_init(&s_watch_timer, nimble_port_get_dflt_eventq(), watch_cb, NULL);
+    ble_npl_event_init(&s_retry_now_event, retry_now_cb, NULL);
     Ble_calloutStart(&s_watch_timer, 1000);
 }
 

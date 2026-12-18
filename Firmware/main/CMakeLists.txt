@@ -1,12 +1,15 @@
+file(GLOB UI_SRCS "${CMAKE_CURRENT_LIST_DIR}/ui/*.c" "${CMAKE_CURRENT_LIST_DIR}/ui/*.cpp"
+                  "${CMAKE_CURRENT_LIST_DIR}/ui/fonts/*.c")
+
 idf_component_register(
     SRCS
+        ${UI_SRCS}
         "main.cpp"
         "Batt.cpp"
         "Ble.c"
         "BleServer.c"
         "Bridge.c"
         "Buzzer.c"
-        "BridgeScreen.cpp"
         "Cellular.cpp"
         "Console.cpp"
         "Crank.c"
@@ -19,7 +22,7 @@ idf_component_register(
         "Lvgl_code.cpp"
         "MyWifi.cpp"
         "Touch.cpp"
-    INCLUDE_DIRS "include"
+    INCLUDE_DIRS "include" "ui"
     REQUIRES
         bt
         console

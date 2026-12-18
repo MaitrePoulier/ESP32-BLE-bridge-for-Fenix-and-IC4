@@ -399,7 +399,7 @@ static void start_discovery(uint16_t conn)
 
 static void on_heart_rate(struct os_mbuf *om)
 {
-    uint8_t d[4] = {0};
+    uint8_t d[32] = {0};
     const uint16_t len = OS_MBUF_PKTLEN(om) < sizeof(d) ? OS_MBUF_PKTLEN(om) : sizeof(d);
     if (len < 2 || os_mbuf_copydata(om, 0, len, d) != 0) return;
     const bool uint16_format = d[0] & 0x01;
@@ -413,11 +413,28 @@ static void on_heart_rate(struct os_mbuf *om)
     s_conn_values++;
     if (bpm == 0 || bpm > 255 || no_contact) return;
 
+    // Optional fields: energy expended (bit 3, uint16), then RR intervals (bit 4, uint16 each, 1/1024 s)
+    unsigned pos = uint16_format ? 3 : 2;
+    if (d[0] & 0x08) pos += 2;
+    uint16_t rr[(sizeof(d) - 2) / 2];
+    unsigned rr_count = 0;
+    if (d[0] & 0x10) {
+        for (; pos + 1 < len; pos += 2) {
+            const uint32_t raw = (uint32_t)(d[pos] | (d[pos + 1] << 8));
+            rr[rr_count++] = (uint16_t)((raw * 1000 + 512) / 1024);
+        }
+    }
+
     s_had_data = true;
     Bridge_lock();
     g_bridge.hr_bpm = (uint8_t)bpm;
     g_bridge.hr_last_us = now;
     g_bridge.hrm_frames++;
+    for (unsigned i = 0; i < rr_count; i++) {
+        g_bridge.rr_ring[g_bridge.rr_total % BRIDGE_RR_RING] = rr[i];
+        g_bridge.rr_total++;
+    }
+    if (rr_count) g_bridge.rr_last_us = now;
     Bridge_unlock();
     BleServer_relayHeartRate((uint8_t)bpm);
 }

@@ -5,14 +5,17 @@ connects to the Schwinn IC4 bike (Garmin bug in FTMS "Trainer" mode). The bridge
 sends its data again as a standard **cycling power sensor** that the watch accepts: power, cadence, speed and
 distance. It also reads the heart rate of a **Garmin HRM 600** strap.
 
-On its 4" screen, next to the bike:
+On its 4" touch screen, next to the bike, 5 screens changed by the ‹ › buttons of the top bar:
 
-* at the top, the state of each link (IC4, Fenix, HRM 600) with a coloured dot, and the time of day;
-* on the left, the heart rate in a gauge coloured by heart rate zone, with the current zone below;
-* in the centre, the power (W) and the distance of the session (km);
-* on the right, the cadence in a gauge coloured by cadence zone (green: target cadence).
+* **Connexions**: state of the IC4, Fenix and HRM 600 links ("Réessayer" for the IC4);
+* **Zone 2**: heart rate and cadence gauges, power, distance, time in zone 2, W/bpm, calories and, at the end of the
+  session, the cardiac drift;
+* **Intervalles**: intervals at threshold, the time only counts while the heart rate is in the target band;
+* **Test LT1**: stepped test with the DFA α1 of the HRM 600 RR intervals, LT1 (α1 = 0.75) and estimated LT2
+  (α1 = 0.5), applicable to the heart rate zones;
+* **Zones de FC**: the 5 heart rate zones, adjustable.
 
-Touching the screen shows a diagnostic page for the IC4 link.
+Specification: `Firmware/INSTRUCTIONS_CLAUDE_CODE_UI.md`.
 
 ![IC4 Bridge screen](Design/IC4-Bridge-screen.png)
 
@@ -75,6 +78,20 @@ gcc -std=c11 -Wall -Wextra -Imain/include test/host/test_bridge.c main/Ftms.c ma
 /tmp/test_bridge
 ```
 
+The calculations of the user interface (gauges, heart rate zones, cardiac drift, RR correction, DFA α1, intervals,
+LT1 test and regression) are in `main/ui/ui_calc.c`, also tested on the PC:
+
+```bash
+cd Firmware
+gcc -std=c11 -D_DEFAULT_SOURCE -Wall -Wextra -O2 -Imain/ui test/host/test_ui_calc.c main/ui/ui_calc.c -lm -o /tmp/test_ui_calc
+/tmp/test_ui_calc
+```
+
+### Fonts of the user interface
+
+Barlow / Barlow Condensed (and Noto for `α → ♥ ✓`), SIL Open Font License, converted by `lv_font_conv`
+(`npm install -g lv_font_conv`): `Firmware/fonts/gen_fonts.sh` writes `Firmware/main/ui/fonts/`.
+
 ## IC4 Bridge
 
 ```
@@ -86,7 +103,7 @@ gcc -std=c11 -Wall -Wextra -Imain/include test/host/test_bridge.c main/Ftms.c ma
 
  Garmin HRM 600                                                           any client
  Heart Rate 0x180D     notify     central: HrmClient.c     peripheral:
- HR Measurement 0x2A37 ------>    BridgeScreen.cpp         BleServer.c --> Heart Rate 0x180D (each value)
+ HR Measurement 0x2A37 ------>    main/ui (RR: DFA α1)     BleServer.c --> Heart Rate 0x180D (each value)
 ```
 
 ### Use
@@ -144,18 +161,16 @@ gcc -std=c11 -Wall -Wextra -Imain/include test/host/test_bridge.c main/Ftms.c ma
 
 ### Screen
 
-* Garmin style, refreshed 30 times per second.
-* Top: IC4, Fenix and HRM 600 with a dot (green: data, orange: waiting, red: not found) and their state, time of day
+* User interface in `Firmware/main/ui`, specified in `Firmware/INSTRUCTIONS_CLAUDE_CODE_UI.md`: 5 screens in a loop,
+  Connexions → Zone 2 → Intervalles → Test LT1 → Zones de FC, changed by the ‹ › buttons on each side of the page
+  dots (a swipe did not work well on the resistive screen). Starts on Connexions.
+* Garmin style, black background, Barlow fonts. Top bar: screen name, page dots, state of the 3 links, time of day
   (SNTP over WiFi at boot, then the WiFi driver is released; empty until the time is known).
-* Gauges: 270 degree arcs made of 5 coloured bands, each as wide as its span of values, and a marker in the colour
-  of the current zone. Zones in `Config.h`, same colours for both gauges (grey, blue, green, orange, red):
-  * heart rate: Z1 92, Z2 118, Z3 133, Z4 156, Z5 166-183 bpm (zone shown below the gauge);
-  * cadence: Z1 50, Z2 60, Z3 80 (target, green), Z4 95, Z5 105-120 rpm.
-* Centre: power (W) and distance of the session (km, integrated from the IC4 speed, back to 0 after 10 min without
-  pedalling).
-* Touching the screen shows the IC4 details page (last raw frame and its decoding, FTMS characteristics, devices
-  seen while scanning, latest events): the diagnostic is possible next to the bike, without the console. Touch again
-  to come back.
+* Gauges: 270 degree arcs of 5 segments of 50 degrees, a dot in the colour of the current segment.
+* RR intervals of the HRM 600: artifacts corrected (missed or extra beat, other), DFA α1 every 5 s over the last
+  2 minutes.
+* Heart rate zones, settings of the intervals and of the LT1 test, the last 10 LT1 tests (and the stages of the
+  latest) are saved in flash (NVS partition `nvs_ui`), only when they change.
 
 ### Reliability
 
