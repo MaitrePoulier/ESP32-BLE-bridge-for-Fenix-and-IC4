@@ -87,6 +87,7 @@
     void ui_overlay_close(lv_obj_t *overlay);
     void ui_overlay_close_all(void);
     void ui_toast(const char *text);                               // 3 s message
+    void ui_toast_hide(void);
 
     // ---- Settings panel: title + OK, grid of 2 columns of − value + (§ 4.3) ----
     typedef void (*ui_step_cb_t)(int field, int dir);

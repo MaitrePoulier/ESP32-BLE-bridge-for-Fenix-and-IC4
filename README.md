@@ -63,7 +63,7 @@ board): type `help`.
 * `bridge` (status of the links, last FTMS frame decoded, data sent), `bridge raw [off]` (every frame),
   `bridge log [clear]` (event log), `bridge unpair` (erase the bonds kept by the bridge)
 * `hrm` (strap, battery, heart rate), `hrm forget` (forget the saved strap)
-* `wifi list|scan|connect|forget` (networks used for the time of day), `touch cal|test`, `ui perf|benchmark`,
+* `wifi list|scan|connect|forget` (networks used for the time of day), `touch cal|test`, `ui perf|benchmark|page <0-4>`,
   `restart`
 
 After a crash (event log: "Boot N (PANIC)"), the core dump kept in flash is read with `idf.py coredump-info`.

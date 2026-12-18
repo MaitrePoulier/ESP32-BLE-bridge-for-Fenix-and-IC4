@@ -118,6 +118,13 @@ bool touch_get_point(uint16_t *x, uint16_t *y, uint16_t threshold)
     if (threshold < 20) threshold = 20;
     if (s_press_time > millis()) threshold = 20;
 
+    // Fast path: nothing pressed (most of the time). One pressure reading, no delay: the 5 validations below hold the
+    // LVGL loop at least 5 ms (1 ms task delays) and wait behind the display DMA on the shared SPI bus, every 33 ms
+    if (touch_get_raw_z() <= threshold) {
+        s_press_time = 0;
+        return false;
+    }
+
     uint8_t n = 5;
     uint8_t valid = 0;
     while (n--) {

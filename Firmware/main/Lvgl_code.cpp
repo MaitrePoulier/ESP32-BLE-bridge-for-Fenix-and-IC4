@@ -13,6 +13,7 @@
 #include "freertos/semphr.h"
 
 #include "demos/lv_demos.h"
+#include "ui_main.h"
 #include "display/lv_display_private.h"            // disp->perf_sysmon_backend (console "ui perf"); LVGL 9.6: subject is a pointer
 #include "debugging/sysmon/lv_sysmon_private.h"   // lv_sysmon_perf_info_t
 
@@ -279,6 +280,7 @@ static void benchmark_start(void)
   }
   s_benchmark_running = true;
   printf("LVGL benchmark running (a few minutes)...\n");
+  Ui_stop();   // The benchmark cleans the screen of the UI
   lv_demo_benchmark_set_end_cb(benchmark_end_cb);
   lv_demo_benchmark();
 }
@@ -350,7 +352,7 @@ static void uiperf_set(bool on)
 //*********************** Requests from the console ***********************
 // LVGL is not thread-safe: the console task posts a request, the LVGL loop (app_main) runs it and gives s_done back
 
-enum gui_request_t { GUI_REQ_TOUCH_CAL, GUI_REQ_TOUCH_TEST, GUI_REQ_BENCHMARK, GUI_REQ_PERF_ON, GUI_REQ_PERF_OFF };
+enum gui_request_t { GUI_REQ_TOUCH_CAL, GUI_REQ_TOUCH_TEST, GUI_REQ_BENCHMARK, GUI_REQ_PERF_ON, GUI_REQ_PERF_OFF, GUI_REQ_PAGE };   // GUI_REQ_PAGE + n: screen n
 
 static QueueHandle_t s_requests = NULL;
 static SemaphoreHandle_t s_done = NULL;
@@ -374,6 +376,7 @@ void Gui_requestTouchCalibrate(void) { gui_request(GUI_REQ_TOUCH_CAL); }
 void Gui_requestTouchTest(void)      { gui_request(GUI_REQ_TOUCH_TEST); }
 void Gui_requestBenchmark(void)      { gui_request(GUI_REQ_BENCHMARK); }
 void Gui_requestUiPerf(bool on)      { gui_request(on ? GUI_REQ_PERF_ON : GUI_REQ_PERF_OFF); }
+void Gui_requestPage(int page)       { gui_request((gui_request_t)(GUI_REQ_PAGE + page)); }
 
 void Gui_processRequests(void)
 {
@@ -385,7 +388,9 @@ void Gui_processRequests(void)
       case GUI_REQ_BENCHMARK:  benchmark_start();   break;
       case GUI_REQ_PERF_ON:    uiperf_set(true);    break;
       case GUI_REQ_PERF_OFF:   uiperf_set(false);   break;
-      default: break;
+      default:
+        if (req >= GUI_REQ_PAGE) Ui_showPage(req - GUI_REQ_PAGE);
+        break;
     }
     xSemaphoreGive(s_done);
   }

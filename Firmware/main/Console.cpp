@@ -344,7 +344,16 @@ static int ui_benchmark(int argc, char **argv) {
     return 0;
 }
 
+static int ui_page(int argc, char **argv) {
+    const int page = atoi(argv[1]);
+    if (page < 0 || page > 4) { printf("Screen 0 to 4: 0 Connexions, 1 Zone 2, 2 Intervalles, 3 Test LT1, 4 Zones de FC\n"); return 1; }
+    Gui_requestPage(page);
+    return 0;
+}
+
 static const subcmd_t ui_subs[] = {
+    {"page", "<0-4>", 1, 1, &ui_page,
+     "Show a screen: 0 Connexions, 1 Zone 2, 2 Intervalles, 3 Test LT1, 4 Zones de FC."},
     {"perf", "[off]", 0, 1, &ui_perf,
      "Print LVGL FPS / CPU / render / flush of the displayed screen every second; off stops it."},
     {"benchmark", "", 0, 0, &ui_benchmark,

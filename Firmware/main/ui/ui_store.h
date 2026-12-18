@@ -40,6 +40,7 @@
     void UiStore_load(void);                    // Defaults, then what is saved
     void UiStore_changed(void);                 // Something changed: saved a little later
     void UiStore_poll(uint32_t now_ms);         // LVGL loop: writes when due
+    void UiStore_flush(void);                   // Writes a pending change now
     void UiStore_addTest(const lt1_record_t *rec, const lt1_last_t *last);   // Saved at once
 
     #ifdef __cplusplus

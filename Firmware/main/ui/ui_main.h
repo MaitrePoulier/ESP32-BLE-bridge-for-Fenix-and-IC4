@@ -11,6 +11,8 @@
     #endif
 
     void Ui_create(void);                                  // After lv_init and the input device
+    void Ui_stop(void);                                    // Before the screen is given to something else (benchmark)
+    void Ui_showPage(int page);                            // 0 Connexions ... 4 Zones de FC (console: ui page)
 
     #ifdef __cplusplus
     }

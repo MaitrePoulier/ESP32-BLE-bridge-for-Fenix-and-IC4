@@ -122,6 +122,11 @@ void UiStore_poll(uint32_t now_ms)
     if (s_dirty && now_ms - s_changed_ms >= UI_STORE_DELAY_MS) save();
 }
 
+void UiStore_flush(void)
+{
+    if (s_dirty) save();
+}
+
 void UiStore_addTest(const lt1_record_t *rec, const lt1_last_t *last)
 {
     ui_store_t *s = &g_ui_store;

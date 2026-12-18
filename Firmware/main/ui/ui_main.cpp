@@ -97,7 +97,11 @@ static void top_bar_create(lv_obj_t *scr)
     lv_obj_align(right, LV_ALIGN_TOP_RIGHT, -12, 0);
     s_pills_box = flex_row(right, 8);
     for (int i = 0; i < 3; i++) s_pills[i] = dot(s_pills_box, 10, C_OFF);
-    s_clock = ui_label(right, &font_num_24, C_TEXT, "");
+
+    // Clock centred in the free space between › and the link dots (dots: 3 × 10 + 2 × 8, 12 from the right edge)
+    const int32_t next_end = NAV_X + NAV_W + 10 + PAGES * 6 + (PAGES - 1) * 5 + 10 + NAV_W;
+    const int32_t pills_x = UI_W - 12 - (3 * 10 + 2 * 8);
+    s_clock = ui_label_c(scr, &font_num_24, C_DIM, next_end, y_txt(0, 40, &font_num_24), pills_x - next_end, "--:--");
 
     ui_rect(scr, 0, 40, UI_W, 1, C_LINE, 0);
 }
@@ -118,14 +122,16 @@ static uint32_t link_color(link_state_t state, bool ok)
 
 static void top_bar_refresh(const ui_data_t *d)
 {
-    char text[16] = "";
+    char text[16] = "--:--";
     const time_t t = time(NULL);
-    if (t > 1700000000) {      // Set by SNTP at boot; empty as long as the time is not known
+    const bool known = t > 1700000000;     // Set by SNTP at boot (WiFi); dimmed --:-- as long as the time is not known
+    if (known) {
         struct tm local;
         localtime_r(&t, &local);
         snprintf(text, sizeof(text), "%d:%02d", local.tm_hour, local.tm_min);
     }
     ui_set_text(s_clock, text);
+    ui_set_color(s_clock, known ? C_TEXT : C_DIM);
 
     ui_set_bg(s_pills[0], link_color(d->b.ic4_state, d->ic4_on));
     ui_set_bg(s_pills[1], d->b.client_count > 0 ? C_OK : C_BUSY);
@@ -249,6 +255,8 @@ static void tick_cb(lv_timer_t *timer)
     UiStore_poll((uint32_t)(s_data.now_us / 1000));
 }
 
+static lv_timer_t *s_tick_timer;
+
 void Ui_create(void)
 {
     UiStore_load();
@@ -273,5 +281,26 @@ void Ui_create(void)
     data_update(&s_data);
     s_page = 0;                  // Starts on the Connexions screen
     show_page(0);
-    lv_timer_create(tick_cb, TICK_MS, NULL);
+    s_tick_timer = lv_timer_create(tick_cb, TICK_MS, NULL);
+}
+
+// The LVGL benchmark cleans the active screen: the UI timer must not touch the deleted objects. Overlays (layer top)
+// and toast hidden (the benchmark uses the layer top too), pending settings saved. Back to the UI with 'restart'.
+void Ui_showPage(int page)
+{
+    if (s_tick_timer == NULL || page < 0 || page >= PAGES) return;
+    const int64_t t0 = esp_timer_get_time();
+    show_page(page);
+    lv_refr_now(NULL);   // Drawn and sent now: time of a screen change as with the › button
+    printf("Screen %d drawn in %d ms\n", page, (int)((esp_timer_get_time() - t0) / 1000));
+}
+
+void Ui_stop(void)
+{
+    if (s_tick_timer == NULL) return;
+    lv_timer_delete(s_tick_timer);
+    s_tick_timer = NULL;
+    ui_overlay_close_all();
+    ui_toast_hide();
+    UiStore_flush();
 }

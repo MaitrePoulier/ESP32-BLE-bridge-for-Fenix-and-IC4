@@ -55,7 +55,11 @@ static void setup() {
   //*********************************
   // Initialize LVGL
   // 1. Calculate buffer size in pixels and bytes (RGB565 = 2 bytes per pixel)
-  uint32_t buf_pixel_count = SCREEN_WIDTH * (SCREEN_HEIGHT / 10);
+  // 2 x 32 lines. 2 x 48 (as ESP32-Mezz-Chargeur) renders ~10 % faster but leaves too little internal SRAM for the
+  // WiFi; its buffers in PSRAM (SPIRAM_TRY_ALLOCATE_WIFI_LWIP) make it fail to send its frames ("wifi:m f probe req",
+  // association timeout, reason 4): no time sync at boot
+  constexpr uint32_t LV_BUF_LINES = 32;
+  uint32_t buf_pixel_count = SCREEN_WIDTH * LV_BUF_LINES;
   uint32_t buf_byte_size = buf_pixel_count * sizeof(uint16_t);
 
   // 2. Allocate dynamically from fast internal DMA memory (before the WiFi, which needs internal SRAM too)
@@ -91,7 +95,10 @@ static void setup() {
   lv_indev_set_read_cb(indev, my_touchpad_read);
 
   // User interface: 5 screens changed by the ‹ › buttons of the top bar (main/ui); the LVGL benchmark is started by the console (ui benchmark)
+  // Objects of the UI in PSRAM: they took 85 KB of internal SRAM, which left nothing for the console task and the WiFi
+  heap_caps_malloc_extmem_enable(0);
   Ui_create();
+  heap_caps_malloc_extmem_enable(CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL);
 
   //**************************
 
@@ -110,11 +117,16 @@ static void setup() {
 
   // End of the initialisation, on core 0 (the LVGL loop keeps running on core 1 meanwhile):
   // WiFi + SNTP time (radio on only for the sync, driver released afterwards), then console banner and prompt
-  xTaskCreatePinnedToCore([](void *) {
+  BaseType_t ok = xTaskCreatePinnedToCore([](void *) {
       MyWifiInit();
       console_start();
       vTaskDelete(NULL);
   }, "init_end", 6144, NULL, 5, NULL, 0);
+  if (ok != pdPASS) {
+    // Seen when the UI objects took the internal SRAM: no console and no time, without any message
+    printf("Error: init_end task not created (free internal SRAM %u B): no WiFi time, no console\n",
+           (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
+  }
 }
 
 static void loop()

@@ -308,6 +308,13 @@ static void toast_end(lv_timer_t *t)
     lv_timer_pause(t);
 }
 
+void ui_toast_hide(void)
+{
+    if (s_toast == NULL) return;
+    ui_show(s_toast, false);
+    lv_timer_pause(s_toast_timer);
+}
+
 void ui_toast(const char *text)
 {
     if (s_toast == NULL) {

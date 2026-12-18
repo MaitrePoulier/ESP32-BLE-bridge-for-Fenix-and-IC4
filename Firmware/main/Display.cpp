@@ -24,8 +24,8 @@
 #define ST7796_MADCTL_MV  0x20
 #define ST7796_MADCTL_BGR 0x08
 
-// Biggest flush = 1/10 of the screen (see main.cpp)
-#define DISPLAY_MAX_TRANSFER  (SCREEN_WIDTH * (SCREEN_HEIGHT / 10) * 2)
+// Biggest flush = one LVGL draw buffer of 32 lines
+#define DISPLAY_MAX_TRANSFER  (SCREEN_WIDTH * 32 * 2)    // main.cpp: LV_BUF_LINES
 
 static esp_lcd_panel_io_handle_t s_io = NULL;
 static display_done_cb_t s_done_cb = NULL;
