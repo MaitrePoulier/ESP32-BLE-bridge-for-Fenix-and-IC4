@@ -169,6 +169,11 @@ Barlow / Barlow Condensed (and Noto for `α → ♥ ✓`), SIL Open Font License
 * Gauges: 270 degree arcs of 5 segments of 50 degrees, a dot in the colour of the current segment.
 * RR intervals of the HRM 600: artifacts corrected (missed or extra beat, other), DFA α1 every 5 s over the last
   2 minutes.
+* Sounds (buzzer, `main/ui/ui_sound.c`): a tick on each button; intervals: rising notes at each effort, falling at
+  each rest, bip bip when the heart rate reaches the band, Garmin-like ti-du ti-du above it (du-ti du-ti below),
+  confirmed after 3 s and repeated every 30 s; LT1 test: 3 beeps at each new stage, one at the end of the
+  stabilisation minute, the same alerts for the power (target ± 8 W, confirmed after 4 s); a short tune at the end;
+  two low beeps if the IC4 or the heart rate is lost while pedalling.
 * Heart rate zones, settings of the intervals and of the LT1 test, the last 10 LT1 tests (and the stages of the
   latest) are saved in flash (NVS partition `nvs_ui`), only when they change.
 

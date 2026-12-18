@@ -2,6 +2,7 @@
 #include "ui_main.h"
 #include "ui_style.h"
 #include "Ic4Client.h"
+#include "ui_sound.h"
 
 #include <stdio.h>
 
@@ -11,7 +12,7 @@ struct row_t { lv_obj_t *dot, *state, *extra; uint32_t color; };
 static row_t s_ic4, s_fenix, s_hrm;
 static lv_obj_t *s_retry;
 
-static void retry_click(void *arg) { Ic4_retryNow(); }
+static void retry_click(void *arg) { Sound_click(); Ic4_retryNow(); }
 
 static row_t make_row(lv_obj_t *page, int index, const char *name)
 {

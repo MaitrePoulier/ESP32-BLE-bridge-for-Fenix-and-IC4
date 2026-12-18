@@ -1,4 +1,4 @@
-// Partition locale (non versionnée : œuvre protégée). Incluse par buzzer_test.c si présente.
+// Partition jouée par buzzer_test.c (incluse si présente).
 #pragma once
 
 // Mesures 1-5 (intro, noire = 120)

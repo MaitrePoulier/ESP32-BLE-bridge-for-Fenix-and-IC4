@@ -4,6 +4,7 @@
 #include "ui_main.h"
 #include "ui_style.h"
 #include "ui_store.h"
+#include "ui_sound.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -224,6 +225,7 @@ static void finish(void)
 {
     const lt1_settings_t &s = g_ui_store.lt1;
     lt1_stop(&s_test);
+    Sound_done();
     if (s_test.stage_count == 0) {
         ui_toast("Test arrêté – aucun palier mesuré");
         return;
@@ -250,11 +252,38 @@ static void finish(void)
     result_open(NULL);
 }
 
+// Power alerts (target ± 8 W): confirmed after 4 s (the power of the IC4 varies), repeated every 30 s out of the range
+#define P_TOLERANCE_W     8.0f
+#define P_ALERT_HOLD_S    4.0f
+#define P_ALERT_REPEAT_S  30.0f
+static band_alert_t s_alert;
+
 void Lt1_tick(const ui_data_t *d)
 {
     if (s_test.state != LT1_WARM && s_test.state != LT1_STAGE) return;
     const lt1_settings_t &s = g_ui_store.lt1;
+    const lt1_state_t state_before = s_test.state;
+    const int stage_before = s_test.stage;
+    const float t_before = s_test.t;
     lt1_tick(&s_test, &s, d->dt);
+
+    // New stage: new target, the power alerts start again; end of the stabilisation minute: the measure starts
+    if (s_test.state != state_before || s_test.stage != stage_before) {
+        Sound_stage();
+        band_alert_reset(&s_alert, BAND_UNKNOWN);
+    } else if (s_test.state == LT1_STAGE && t_before < LT1_SETTLE_S && s_test.t >= LT1_SETTLE_S) {
+        Sound_measure();
+    } else {
+        const float target = lt1_target_w(&s_test, &s);
+        const band_pos_t pos = d->power_valid ?
+            band_pos((float)d->power, target - P_TOLERANCE_W, target + P_TOLERANCE_W) : BAND_UNKNOWN;
+        switch (band_alert_update(&s_alert, pos, d->dt, P_ALERT_HOLD_S, P_ALERT_REPEAT_S)) {
+            case ALERT_REACHED: Sound_reached(); break;
+            case ALERT_ABOVE:   Sound_above(); break;
+            case ALERT_BELOW:   Sound_below(); break;
+            default: break;
+        }
+    }
     // α1 of the last 2 minutes, every 5 s: kept with the heart rate and the power of the moment
     if (d->alpha_new && d->hr_valid && d->power_valid) {
         if (lt1_sample(&s_test, &s, d->alpha, (float)d->hr, (float)d->power, d->art)) finish();
@@ -268,6 +297,7 @@ static void toggle(void *arg)
     } else {
         ui_overlay_close(s_result);
         lt1_start(&s_test);
+        band_alert_reset(&s_alert, BAND_UNKNOWN);
     }
 }
 

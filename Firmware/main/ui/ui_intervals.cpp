@@ -3,6 +3,7 @@
 #include "ui_main.h"
 #include "ui_style.h"
 #include "ui_store.h"
+#include "ui_sound.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -18,9 +19,36 @@ static ui_gauge_t s_gauge;
 static lv_obj_t *s_band, *s_hr, *s_ring, *s_ring_time, *s_ring_sub, *s_cycle, *s_total, *s_summary, *s_btn;
 static ui_settings_t s_settings;
 
+// Heart rate alerts in the high intensity phase: confirmed after 3 s, repeated every 30 s while out of the band
+#define HR_ALERT_HOLD_S    3.0f
+#define HR_ALERT_REPEAT_S  30.0f
+static band_alert_t s_alert;
+
 void Intervals_tick(const ui_data_t *d)
 {
-    iv_tick(&s_iv, &g_ui_store.iv, d->dt, d->hr_valid, d->hr);
+    const iv_settings_t &s = g_ui_store.iv;
+    const iv_state_t before = s_iv.state;
+    iv_tick(&s_iv, &s, d->dt, d->hr_valid, d->hr);
+
+    // Sounds of the phases
+    if (s_iv.state != before) {
+        switch (s_iv.state) {
+            case IV_UP:   Sound_go(); break;                       // After the warm-up or a rest: go
+            case IV_ZONE: Sound_reached(); band_alert_reset(&s_alert, BAND_IN); break;
+            case IV_REST: Sound_rest(); break;
+            case IV_DONE: Sound_done(); break;
+            default: break;
+        }
+        return;
+    }
+    if (s_iv.state != IV_ZONE) return;
+    const band_pos_t pos = d->hr_valid ? band_pos((float)d->hr, (float)s.hr_lo, (float)s.hr_hi) : BAND_UNKNOWN;
+    switch (band_alert_update(&s_alert, pos, d->dt, HR_ALERT_HOLD_S, HR_ALERT_REPEAT_S)) {
+        case ALERT_REACHED: Sound_reached(); break;
+        case ALERT_ABOVE:   Sound_above(); break;
+        case ALERT_BELOW:   Sound_below(); break;
+        default: break;
+    }
 }
 
 // ---- Settings (§ 4.3) ----

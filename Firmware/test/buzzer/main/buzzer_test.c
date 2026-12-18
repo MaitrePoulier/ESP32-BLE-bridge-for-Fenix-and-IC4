@@ -2,7 +2,7 @@
 // entre IO32 et GND, piloté en PWM (LEDC).
 //
 // Au démarrage, attend 1,5 s une commande sur l'UART0 :
-//   - aucune commande : joue la partition (main/partition.h, locale) ou la fanfare, une seule fois (volume calibré)
+//   - aucune commande : joue la partition (main/partition.h, si présente) ou la fanfare, une seule fois (volume calibré)
 //   - "T <freq_hz> <duty> <ms>" : joue un son (duty sur 13 bits, 0..8191), répond "OK"
 //     (utilisé par le script de calibration au micro)
 #include <stdio.h>

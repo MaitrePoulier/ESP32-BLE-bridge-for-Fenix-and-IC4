@@ -4,6 +4,7 @@
 #include "ui_style.h"
 #include "ui_store.h"
 #include "ui_calc.h"
+#include "ui_sound.h"
 #include "Config.h"
 
 #include <math.h>
@@ -223,9 +224,23 @@ static void show_page(int page)
     page_refresh(&s_data);
 }
 
+// IC4 or heart rate lost while riding (pedalling just before): two low beeps. Not when the bike is left at the end.
+static void lost_alert(const ui_data_t *d)
+{
+    static bool was_ic4 = false, was_hr = false;
+    static float last_cadence = 0;
+    const bool riding = last_cadence > 0;
+    if (was_ic4 && !d->ic4_on && riding) Sound_lost();
+    else if (was_hr && !d->hr_valid && d->ic4_on && riding) Sound_lost();
+    was_ic4 = d->ic4_on;
+    was_hr = d->hr_valid;
+    if (d->ic4_on) last_cadence = d->cadence;
+}
+
 static void tick_cb(lv_timer_t *timer)
 {
     data_update(&s_data);
+    lost_alert(&s_data);
     Zone2_tick(&s_data);
     Intervals_tick(&s_data);
     Lt1_tick(&s_data);

@@ -399,3 +399,48 @@ void lt1_compute(lt1_stage_t *st, int n, float alpha_hi, float alpha_lo, lt1_res
     r->p_lt2 = (int)lroundf(v[3]);
     r->valid = true;
 }
+
+// =============================================================================================================
+// Target alerts
+// =============================================================================================================
+
+band_pos_t band_pos(float v, float lo, float hi)
+{
+    return v > hi ? BAND_ABOVE : v < lo ? BAND_BELOW : BAND_IN;
+}
+
+void band_alert_reset(band_alert_t *a, band_pos_t state)
+{
+    a->state = (int8_t)state;
+    a->pending = (int8_t)state;
+    a->held = 0;
+    a->since = 0;
+}
+
+static alert_t alert_of(int8_t pos)
+{
+    return pos == BAND_IN ? ALERT_REACHED : pos == BAND_ABOVE ? ALERT_ABOVE : pos == BAND_BELOW ? ALERT_BELOW : ALERT_NONE;
+}
+
+alert_t band_alert_update(band_alert_t *a, band_pos_t pos, float dt, float hold_s, float repeat_s)
+{
+    if (pos != a->pending) {
+        a->pending = (int8_t)pos;
+        a->held = 0;
+    } else {
+        a->held += dt;
+    }
+    if (pos != BAND_UNKNOWN && a->pending != a->state && a->held >= hold_s) {
+        a->state = a->pending;
+        a->since = 0;
+        return alert_of(a->state);
+    }
+    if (a->state == BAND_ABOVE || a->state == BAND_BELOW) {
+        a->since += dt;
+        if (a->since >= repeat_s) {
+            a->since = 0;
+            return alert_of(a->state);
+        }
+    }
+    return ALERT_NONE;
+}

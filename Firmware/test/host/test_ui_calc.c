@@ -232,6 +232,33 @@ static void test_lt1(void)
     CHECK(t.stage_count == 1 && t.stages[0].number == 1, "stage kept at stop: %d", t.stage_count);
 }
 
+// ------------------------------------------------------------------------------------------------------------
+static void test_alerts(void)
+{
+    band_alert_t a;
+    band_alert_reset(&a, BAND_UNKNOWN);
+    int reached = 0, above = 0, below = 0;
+    // 10 s in the range: one "reached" after 2 s
+    for (int i = 0; i < 100; i++) reached += band_alert_update(&a, BAND_IN, 0.1f, 2, 30) == ALERT_REACHED;
+    CHECK(reached == 1, "reached once: %d", reached);
+    // A short spike above (1 s): nothing
+    for (int i = 0; i < 10; i++) above += band_alert_update(&a, BAND_ABOVE, 0.1f, 2, 30) == ALERT_ABOVE;
+    for (int i = 0; i < 10; i++) band_alert_update(&a, BAND_IN, 0.1f, 2, 30);
+    CHECK(above == 0, "short spike ignored");
+    // 65 s above: at 2 s, then repeated at 32 s and 62 s
+    for (int i = 0; i < 650; i++) above += band_alert_update(&a, BAND_ABOVE, 0.1f, 2, 30) == ALERT_ABOVE;
+    CHECK(above == 3, "above 3 times: %d", above);
+    // No value: nothing, the state stays
+    for (int i = 0; i < 50; i++) CHECK(band_alert_update(&a, BAND_UNKNOWN, 0.1f, 2, 30) != ALERT_REACHED, "unknown");
+    // Back in the range, then below
+    reached = 0;
+    for (int i = 0; i < 30; i++) reached += band_alert_update(&a, BAND_IN, 0.1f, 2, 30) == ALERT_REACHED;
+    for (int i = 0; i < 30; i++) below += band_alert_update(&a, BAND_BELOW, 0.1f, 2, 30) == ALERT_BELOW;
+    CHECK(reached == 1 && below == 1, "reached %d below %d", reached, below);
+    CHECK(band_pos(155, 150, 160) == BAND_IN && band_pos(161, 150, 160) == BAND_ABOVE && band_pos(149, 150, 160) == BAND_BELOW,
+          "band_pos");
+}
+
 int main(void)
 {
     test_gauge();
@@ -240,6 +267,7 @@ int main(void)
     test_dfa();
     test_intervals();
     test_lt1();
+    test_alerts();
     if (failures) printf("%d failure(s)\n", failures);
     else printf("All UI calculation tests passed\n");
     return failures ? 1 : 0;

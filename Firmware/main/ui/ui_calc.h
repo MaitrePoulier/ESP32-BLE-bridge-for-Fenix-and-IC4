@@ -135,6 +135,23 @@
     // Status of every stage, regression (§ 6.9)
     void lt1_compute(lt1_stage_t *stages, int n, float alpha_hi, float alpha_lo, lt1_result_t *r);
 
+    // ----------------------------------------------------------------------------------------------------------
+    // Target alerts (buzzer): a value below, in or above its target range (Garmin-like alerts)
+    // ----------------------------------------------------------------------------------------------------------
+    typedef enum { BAND_BELOW = -1, BAND_IN = 0, BAND_ABOVE = 1, BAND_UNKNOWN = 2 } band_pos_t;
+    typedef enum { ALERT_NONE = 0, ALERT_REACHED, ALERT_ABOVE, ALERT_BELOW } alert_t;
+    typedef struct {
+        int8_t state;       // band_pos_t announced last (BAND_UNKNOWN: nothing yet)
+        int8_t pending;     // Position being confirmed
+        float held;         // Time the pending position has lasted (s)
+        float since;        // Time since the last alert out of the range (s)
+    } band_alert_t;
+    void band_alert_reset(band_alert_t *a, band_pos_t state);
+    // pos: position now (BAND_UNKNOWN: no value, nothing confirmed). A position is announced once it has lasted
+    // hold_s; out of the range, the alert is repeated every repeat_s.
+    alert_t band_alert_update(band_alert_t *a, band_pos_t pos, float dt, float hold_s, float repeat_s);
+    band_pos_t band_pos(float v, float lo, float hi);
+
     // Linear least squares y = m x + b. false: fewer than 2 points or all x equal.
     bool calc_linfit(const float *x, const float *y, int n, float *m, float *b);
 

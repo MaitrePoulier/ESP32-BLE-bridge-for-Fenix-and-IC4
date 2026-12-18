@@ -1,5 +1,6 @@
 // Styles and widgets shared by the screens (see ui_style.h)
 #include "ui_style.h"
+#include "ui_sound.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -96,7 +97,10 @@ struct click_t { ui_click_cb_t cb; void *arg; };
 static void click_event(lv_event_t *e)
 {
     const click_t *c = (const click_t *)lv_event_get_user_data(e);
-    if (c && c->cb) c->cb(c->arg);
+    if (c && c->cb) {
+        Sound_click();
+        c->cb(c->arg);
+    }
 }
 
 static void on_click(lv_obj_t *obj, ui_click_cb_t cb, void *arg)
