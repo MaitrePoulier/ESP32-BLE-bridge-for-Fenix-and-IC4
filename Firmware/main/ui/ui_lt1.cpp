@@ -19,7 +19,7 @@ static lt1_t s_test;
 
 // ---- Widgets ----
 static lv_obj_t *s_stage, *s_btn, *s_gear, *s_time, *s_time_sub, *s_power, *s_target;
-static lv_obj_t *s_alpha, *s_hr, *s_marker;
+static lv_obj_t *s_alpha, *s_hr, *s_cad, *s_marker;
 static lv_obj_t *s_running_box, *s_art, *s_status, *s_idle_box, *s_last, *s_result_btn;
 static ui_settings_t s_settings;
 // Result panel and confirmation
@@ -398,14 +398,18 @@ void Lt1_create(lv_obj_t *page)
     lv_obj_set_pos(s_target, 316, y_txt(44, 18, &font_txt_15));
     ui_rect(page, 0, 70, UI_W, 1, C_LINE, 0);
 
-    // Middle: DFA α1 | heart rate
-    ui_rect(page, 240, 75, 1, 92, C_LINE, 0);
-    ui_label_c(page, &font_txt_16, C_LABEL, 0, 75, 240, "DFA α1");
-    s_alpha = ui_label_c(page, &font_num_56, C_DIM, 0, y_num(94, 58, 56), 240, "--");
-    ui_label_c(page, &font_txt_13, C_DIM, 0, y_txt(152, 15.6f, &font_txt_13), 240, "fenêtre 2 min · toutes les 5 s");
-    ui_label_c(page, &font_txt_16, C_LABEL, 241, 75, 239, "♥ FC");
-    s_hr = ui_label_c(page, &font_num_56, C_TEXT, 241, y_num(94, 58, 56), 239, "--");
-    ui_label_c(page, &font_txt_13, C_DIM, 241, y_txt(152, 15.6f, &font_txt_13), 239, "bpm");
+    // Middle: DFA α1 | heart rate | cadence, 3 columns of 160 (cadence asked by the user: steady pedalling in the test)
+    ui_rect(page, 160, 75, 1, 92, C_LINE, 0);
+    ui_rect(page, 320, 75, 1, 92, C_LINE, 0);
+    ui_label_c(page, &font_txt_16, C_LABEL, 0, 75, 160, "DFA α1");
+    s_alpha = ui_label_c(page, &font_num_56, C_DIM, 0, y_num(90, 58, 56), 160, "--");
+    ui_label_c(page, &font_txt_13, C_DIM, 0, 146, 160, "fenêtre 2 min\ntoutes les 5 s");
+    ui_label_c(page, &font_txt_16, C_LABEL, 160, 75, 160, "♥ FC");
+    s_hr = ui_label_c(page, &font_num_56, C_TEXT, 160, y_num(90, 58, 56), 160, "--");
+    ui_label_c(page, &font_txt_13, C_DIM, 160, 146, 160, "bpm");
+    ui_label_c(page, &font_txt_16, C_LABEL, 320, 75, 160, "Cadence");
+    s_cad = ui_label_c(page, &font_num_56, C_TEXT, 320, y_num(90, 58, 56), 160, "--");
+    ui_label_c(page, &font_txt_13, C_DIM, 320, 146, 160, "rpm");
 
     // α1 bar (§ 6.5): 1.2 on the left, 0.3 on the right
     ui_rect(page, BAR_X, BAR_Y, 210, 10, C_OK, 5);
@@ -508,6 +512,9 @@ void Lt1_refresh(const ui_data_t *d)
     if (d->hr_valid) snprintf(text, sizeof(text), "%d", d->hr);
     else snprintf(text, sizeof(text), "--");
     ui_set_text(s_hr, text);
+    if (d->cadence_valid) snprintf(text, sizeof(text), "%d", (int)lroundf(d->cadence));
+    else snprintf(text, sizeof(text), "--");
+    ui_set_text(s_cad, text);
 
     // Bottom
     ui_show(s_running_box, running);

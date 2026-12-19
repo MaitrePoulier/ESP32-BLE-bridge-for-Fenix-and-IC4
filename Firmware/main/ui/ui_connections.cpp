@@ -89,7 +89,14 @@ void Connections_refresh(const ui_data_t *d)
     // HRM 600
     const char *rr = d->rr_ok ? "RR ✓" : "";
     if (b.hrm_state == LINK_READY) {
-        set_row(s_hrm, d->hr_valid ? C_OK : C_BUSY, d->hr_valid ? "Connecté" : "Connecté – aucune FC", rr);
+        // Battery read once at each connection (-1 until known)
+        if (b.hrm_battery >= 0) {
+            snprintf(text, sizeof(text), "%s – batterie %d %%", d->hr_valid ? "Connecté" : "Connecté, aucune FC",
+                     b.hrm_battery);
+        } else {
+            snprintf(text, sizeof(text), "%s", d->hr_valid ? "Connecté" : "Connecté – aucune FC");
+        }
+        set_row(s_hrm, d->hr_valid ? C_OK : C_BUSY, text, rr);
     } else if (b.hrm_state == LINK_BACKOFF) {
         if (b.hrm_secure_mode) snprintf(text, sizeof(text), "Mode sécurisé : 2 appuis sur son bouton");
         else snprintf(text, sizeof(text), "Introuvable – nouvel essai dans %d s", seconds_left(b.hrm_retry_at_us, d->now_us));

@@ -14,6 +14,13 @@
     // Any task: the work is done in the NimBLE task.
     void Hrm_forget(void);
 
+    // Recording of every Heart Rate Measurement received (PSRAM, since boot, about 2 h at 140 bpm): time, heart rate
+    // and RR intervals as sent (1/1024 s), to check the RR series offline (DFA α1 of the LT1 test).
+    // Console "hrm rr [dump|clear]".
+    void Hrm_rrLogInfo(void);    // Entries, duration, RR per frame, frames without RR
+    void Hrm_rrLogDump(void);    // "RRLOG BEGIN <n>", one line "t_ms,hr,rr_raw" per entry (rr_raw 0: frame without RR)
+    void Hrm_rrLogClear(void);
+
     #ifdef __cplusplus
     }
     #endif

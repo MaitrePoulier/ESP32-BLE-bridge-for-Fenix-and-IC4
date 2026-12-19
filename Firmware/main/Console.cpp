@@ -587,9 +587,19 @@ static int hrm_forget(int argc, char **argv) {
     return 0;
 }
 
+static int hrm_rr(int argc, char **argv) {
+    if (argc < 2) Hrm_rrLogInfo();
+    else if (strcasecmp(argv[1], "dump") == 0) Hrm_rrLogDump();
+    else if (strcasecmp(argv[1], "clear") == 0) { Hrm_rrLogClear(); printf("RR recording cleared\n"); }
+    else return USAGE_ERROR;
+    return 0;
+}
+
 static const subcmd_t hrm_subs[] = {
     {"status", "", 0, 0, &hrm_status, "Link to the strap, saved address, battery, last heart rate, values relayed."},
     {"forget", "", 0, 0, &hrm_forget, "Forget the saved strap (and its bond): the next one named like an HRM 600 is used."},
+    {"rr", "[dump|clear]", 0, 1, &hrm_rr,
+     "RR intervals recorded since boot (about 2 h): summary; dump prints them (t_ms,hr,rr in 1/1024 s); clear."},
 };
 static const command_t hrm_cmd = {"hrm", "HRM 600 heart rate strap (screen, Heart Rate service of the bridge).", hrm_subs,
                                   COUNT_OF(hrm_subs), 0, nullptr};

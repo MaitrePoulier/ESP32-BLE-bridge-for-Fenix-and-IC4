@@ -20,6 +20,7 @@
 #include <string.h>
 #include "esp_log.h"
 #include "esp_timer.h"
+#include "esp_heap_caps.h"
 #include "nvs.h"
 #include "host/ble_hs.h"
 #include "host/ble_store.h"
@@ -47,6 +48,8 @@ static uint16_t s_svc_start, s_svc_end, s_hrm_handle, s_cccd_handle;
 static uint32_t s_backoff_ms = BLE_BACKOFF_MIN_MS;
 static bool s_had_data = false;
 static int64_t s_last_data_us;           // Subscription or last value
+static int64_t s_beat_end_us = -1;       // Beat clock (see rr_is_new); -1: to anchor on the next RR
+static uint16_t s_prev_rr_raw;           // RR of the previous frame (1/1024 s)
 static int64_t s_connected_us;           // Start of the pairing / discovery
 static uint32_t s_conn_values;           // Values of the current connection
 static bool s_security_tried;            // This connection: encryption asked after a refused CCCD write
@@ -332,6 +335,7 @@ static int on_cccd_written(uint16_t conn, const struct ble_gatt_error *error, st
     Bridge_unlock();
     s_last_data_us = esp_timer_get_time();
     s_conn_values = 0;
+    s_beat_end_us = -1;   // New link: the beat clock syncs on the first RR
     ESP_LOGI(TAG, "Subscribed to Heart Rate Measurement");
     EventLog_add("HRM subscribed to the heart rate");
 
@@ -394,8 +398,95 @@ static void start_discovery(uint16_t conn)
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// RR recording (console "hrm rr"): written by the NimBLE task only, read by the console
+// ---------------------------------------------------------------------------------------------------------------
+
+#define RRLOG_SIZE 16384            // 8 bytes each: 128 KB of PSRAM
+
+typedef struct {
+    uint32_t t_ms;                  // Reception time since boot
+    uint16_t rr_raw;                // RR interval as sent (1/1024 s); 0: frame without RR interval
+    uint8_t hr;                     // Heart rate of the frame
+    uint8_t index;                  // Position of the RR in its frame (0, 1...); bit 7: repeat, dropped
+} rrlog_entry_t;
+#define RRLOG_REPEAT 0x80
+
+static rrlog_entry_t *s_rrlog;
+static volatile uint32_t s_rrlog_count;   // Entries written since the clear (index of the next = count % RRLOG_SIZE)
+
+static void rrlog_add(uint32_t t_ms, uint8_t hr, uint16_t rr_raw, uint8_t index)
+{
+    if (s_rrlog == NULL) return;
+    s_rrlog[s_rrlog_count % RRLOG_SIZE] = (rrlog_entry_t){t_ms, rr_raw, hr, index};
+    s_rrlog_count++;
+}
+
+void Hrm_rrLogClear(void) { s_rrlog_count = 0; }
+
+void Hrm_rrLogInfo(void)
+{
+    const uint32_t count = s_rrlog_count;
+    const uint32_t n = count < RRLOG_SIZE ? count : RRLOG_SIZE;
+    if (s_rrlog == NULL || n == 0) {
+        printf("RR recording: %s\n", s_rrlog == NULL ? "no PSRAM buffer" : "empty");
+        return;
+    }
+    const rrlog_entry_t *first = &s_rrlog[(count - n) % RRLOG_SIZE], *last = &s_rrlog[(count - 1) % RRLOG_SIZE];
+    uint32_t rr = 0, empty = 0, rr_ms = 0, repeats = 0;
+    for (uint32_t k = count - n; k < count; k++) {
+        const rrlog_entry_t *e = &s_rrlog[k % RRLOG_SIZE];
+        if (e->rr_raw == 0) empty++;
+        else if (e->index & RRLOG_REPEAT) repeats++;
+        else { rr++; rr_ms += (e->rr_raw * 1000u + 512) / 1024; }
+    }
+    const uint32_t span = last->t_ms - first->t_ms;
+    printf("RR recording: %lu entries%s, %lu s, %lu RR intervals (sum %lu s), %lu repeats dropped, "
+           "%lu frames without RR\n",
+           (unsigned long)n, count > RRLOG_SIZE ? " (oldest overwritten)" : "", (unsigned long)(span / 1000),
+           (unsigned long)rr, (unsigned long)(rr_ms / 1000), (unsigned long)repeats, (unsigned long)empty);
+}
+
+void Hrm_rrLogDump(void)
+{
+    const uint32_t count = s_rrlog_count;
+    const uint32_t n = count < RRLOG_SIZE ? count : RRLOG_SIZE;
+    esp_log_level_set("*", ESP_LOG_NONE);   // The logs of the other tasks would cut the lines
+    printf("RRLOG BEGIN %lu\n", (unsigned long)n);
+    for (uint32_t k = count - n; k < count; k++) {
+        const rrlog_entry_t *e = &s_rrlog[k % RRLOG_SIZE];
+        printf("%lu,%u,%u,%d\n", (unsigned long)e->t_ms, e->hr, e->rr_raw, (e->index & RRLOG_REPEAT) ? 0 : 1);
+    }
+    printf("RRLOG END\n");
+    fflush(stdout);
+    esp_log_level_set("*", (esp_log_level_t)CONFIG_LOG_DEFAULT_LEVEL);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // Heart Rate Measurement: flags (uint8), heart rate uint8 (bit0 = 0) or uint16 (bit0 = 1), then optional fields
 // ---------------------------------------------------------------------------------------------------------------
+
+// The HRM 600 sends a frame every ~500 ms and puts each RR interval in one or two successive frames (measured at
+// rest, 68 bpm: 757 values for 430 beats). A value is a repeat when it is identical to the RR of the previous
+// frame AND the beat clock shows that a whole new beat cannot have ended yet: the beats accepted are added up on a
+// clock anchored to the reception time (a real beat with the same value to 1/1024 s is kept). Measured: the same
+// 430 beats for a tolerance of 100 to 300 ms, with 5 % of the frames lost and with +-300 ppm of clock drift.
+// The clock is anchored again when it is more than BEAT_RESYNC_MS behind (beats lost) or ahead.
+#define BEAT_MARGIN_MS   200
+#define BEAT_RESYNC_MS   2500
+
+static bool rr_is_new(int64_t now_us, uint32_t rr_ms, uint16_t raw)
+{
+    const int64_t lag_us = now_us - s_beat_end_us;
+    if (s_beat_end_us < 0 || lag_us > (int64_t)BEAT_RESYNC_MS * 1000 || -lag_us > (int64_t)BEAT_RESYNC_MS * 1000) {
+        s_beat_end_us = now_us;
+        s_prev_rr_raw = raw;
+        return true;
+    }
+    if (raw == s_prev_rr_raw && lag_us - (int64_t)rr_ms * 1000 < -(int64_t)BEAT_MARGIN_MS * 1000) return false;
+    s_beat_end_us += (int64_t)rr_ms * 1000;
+    s_prev_rr_raw = raw;
+    return true;
+}
 
 static void on_heart_rate(struct os_mbuf *om)
 {
@@ -418,12 +509,17 @@ static void on_heart_rate(struct os_mbuf *om)
     if (d[0] & 0x08) pos += 2;
     uint16_t rr[(sizeof(d) - 2) / 2];
     unsigned rr_count = 0;
+    const uint32_t t_ms = (uint32_t)(now / 1000);
     if (d[0] & 0x10) {
         for (; pos + 1 < len; pos += 2) {
             const uint32_t raw = (uint32_t)(d[pos] | (d[pos + 1] << 8));
-            rr[rr_count++] = (uint16_t)((raw * 1000 + 512) / 1024);
+            const uint32_t ms = (raw * 1000 + 512) / 1024;
+            const bool fresh = rr_is_new(now, ms, (uint16_t)raw);
+            rrlog_add(t_ms, (uint8_t)bpm, (uint16_t)raw, (uint8_t)(rr_count | (fresh ? 0 : RRLOG_REPEAT)));
+            if (fresh) rr[rr_count++] = (uint16_t)ms;
         }
     }
+    if (rr_count == 0 && !(d[0] & 0x10)) rrlog_add(t_ms, (uint8_t)bpm, 0, 0);
 
     s_had_data = true;
     Bridge_lock();
@@ -563,6 +659,7 @@ static void watch_cb(struct ble_npl_event *ev)
 
 void Hrm_init(void)
 {
+    s_rrlog = (rrlog_entry_t *)heap_caps_malloc(RRLOG_SIZE * sizeof(rrlog_entry_t), MALLOC_CAP_SPIRAM);
     Bridge_lock();
     g_bridge.hrm_battery = -1;
     Bridge_unlock();
