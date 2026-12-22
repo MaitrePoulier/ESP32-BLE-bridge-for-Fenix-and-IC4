@@ -43,20 +43,38 @@
     // ----------------------------------------------------------------------------------------------------------
     // RR intervals (§ 6.6): real-time correction and 2 minute window
     // ----------------------------------------------------------------------------------------------------------
-    #define RR_RING        512        // Corrected intervals kept (2 min at 200 bpm: 400)
+    #define RR_RING        512        // Intervals kept (2 min at 200 bpm: 400)
     #define RR_WINDOW_MS   120000
     #define RR_MEDIAN_N    11
+    // Input checks (measured on a ride with the HRM 600, 2026-12-21): when the strap loses the signal it sends
+    // frames without RR, then wrong RR for a while, often whole runs of doubled intervals that a median of the
+    // neighbours lets through. Two checks against that:
+    #define RR_HR_TOL      0.20f      // RR off by more than 20 % from 60000 / (heart rate of its frame): deleted
+    #define RR_GAP_MS      5000       // RR received less than 5 s before or after a frame without RR: deleted
+    #define RR_QUEUE       32         // Intervals held RR_GAP_MS before going to the correction (5 s at 200 bpm: 17)
+    #define ALPHA_ART_MAX  5.0f       // α1 reliable up to that % of corrected or deleted intervals in its window
+    typedef struct { uint32_t t_ms; uint16_t rr; uint8_t hr; uint8_t bad; } rr_in_t;
     typedef struct {
-        uint16_t rr[RR_RING];          // Corrected intervals, ms (ring)
-        uint8_t corrected[RR_RING];    // 1: this interval was corrected
+        uint16_t rr[RR_RING];          // Intervals, ms (ring)
+        uint8_t corrected[RR_RING];    // RR_OK, RR_CORRECTED, RR_DELETED (kept for the time and the artifact rate)
         uint32_t count;                // Intervals written since the reset (index of the next = count % RR_RING)
         uint16_t pending;              // Short interval waiting for the next one (possible extra beat), 0: none
+        rr_in_t queue[RR_QUEUE];       // Input waiting RR_GAP_MS (oldest first)
+        int queue_n;
+        uint32_t gap_until_ms;         // Intervals received before that time are deleted (after a frame without RR)
+        bool gap_seen;
     } rr_proc_t;
+    enum { RR_OK = 0, RR_CORRECTED = 1, RR_DELETED = 2 };
 
     void rr_reset(rr_proc_t *p);
-    void rr_add(rr_proc_t *p, uint16_t rr_ms);                    // One raw interval from the strap
-    // Last 2 minutes of corrected intervals (oldest first) into out (RR_RING); returns their number.
-    // *artifacts_pct: % of corrected intervals in that window.
+    // One frame of the strap, in arrival order: t_ms reception time, rr_ms one interval (0: frame without RR, the
+    // strap lost the signal), hr heart rate of the frame (0: unknown). Goes to rr_add RR_GAP_MS later.
+    void rr_input(rr_proc_t *p, uint32_t t_ms, uint16_t rr_ms, uint8_t hr);
+    // One interval to the correction; bad: deleted (counted as an artifact, out of the series)
+    void rr_add_checked(rr_proc_t *p, uint16_t rr_ms, bool bad);
+    void rr_add(rr_proc_t *p, uint16_t rr_ms);                    // rr_add_checked(p, rr_ms, false)
+    // Last 2 minutes of intervals (oldest first, deleted ones left out) into out (RR_RING); returns their number.
+    // *artifacts_pct: % of corrected or deleted intervals in that window.
     int rr_window(const rr_proc_t *p, float *out, float *artifacts_pct);
 
     // ----------------------------------------------------------------------------------------------------------
@@ -92,7 +110,7 @@
     #define LT1_MIN_SAMPLES  12          // Stage kept at the stop if at least that many samples (60 s)
     #define LT1_LOW_STOP     6           // α1 below the low bound that many times in a row (30 s): stop
     #define LT1_MAX_STAGES   30
-    #define LT1_ART_MAX      3.0f
+    #define LT1_MIN_RELIABLE 6           // Stage used if at least that many reliable α1 (art <= ALPHA_ART_MAX: 30 s)
 
     typedef enum { LT1_IDLE = 0, LT1_WARM, LT1_STAGE, LT1_DONE } lt1_state_t;
     typedef enum { STAGE_USED = 0, STAGE_EXCLUDED, STAGE_OUT_OF_RANGE } stage_status_t;
@@ -103,9 +121,11 @@
     } lt1_settings_t;
 
     typedef struct {
-        float alpha, hr, p, art;    // Averages of the stage
+        float alpha, hr, p;         // Averages of the reliable α1 of the stage (art <= ALPHA_ART_MAX)
+        float art;                  // Average artifacts of all the α1 of the stage
         uint8_t status;             // stage_status_t (set by lt1_compute)
         uint8_t number;             // 1..
+        uint8_t reliable;           // Number of reliable α1 (in the padding: the NVS size does not change)
     } lt1_stage_t;
 
     typedef struct {
@@ -118,7 +138,8 @@
         float t;                    // Time in the warm-up or in the stage (s)
         int stage;                  // Current stage, 1..
         // Accumulator of the current stage
-        int n; float sum_alpha, sum_hr, sum_p, sum_art;
+        int n; float sum_alpha, sum_hr, sum_p;     // Reliable α1
+        int n_all; float sum_art;                  // All α1
         int low_count;              // Consecutive α1 below the low bound
         int stage_count;
         lt1_stage_t stages[LT1_MAX_STAGES];
@@ -127,12 +148,13 @@
     void lt1_start(lt1_t *t);
     // Advances the clock; true when a stage was just closed
     bool lt1_tick(lt1_t *t, const lt1_settings_t *s, float dt);
-    // α1 computed (every 5 s): accumulated after the first minute of a stage. true: stop asked (α1 low for 30 s).
+    // α1 computed (every 5 s): accumulated after the first minute of a stage if reliable (art <= ALPHA_ART_MAX;
+    // an unreliable α1 counts neither for the averages nor for the stop). true: stop asked (α1 low for 30 s).
     bool lt1_sample(lt1_t *t, const lt1_settings_t *s, float alpha1, float hr, float p, float art);
     void lt1_stop(lt1_t *t);                                      // Keeps the current stage if ≥ 12 samples → DONE
     float lt1_target_w(const lt1_t *t, const lt1_settings_t *s);  // Target power (0 when idle or done)
     float lt1_stage_art(const lt1_t *t);                          // Mean artifacts of the current stage so far
-    // Status of every stage, regression (§ 6.9)
+    // Status of every stage (excluded: fewer than LT1_MIN_RELIABLE reliable α1), regression (§ 6.9)
     void lt1_compute(lt1_stage_t *stages, int n, float alpha_hi, float alpha_lo, lt1_result_t *r);
 
     // ----------------------------------------------------------------------------------------------------------

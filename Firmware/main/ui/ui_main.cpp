@@ -158,7 +158,8 @@ static void rr_update(ui_data_t *d)
         s_alpha_valid = false;
     }
     while (s_rr_seen != b.rr_total) {
-        rr_add(&s_rr, b.rr_ring[s_rr_seen % BRIDGE_RR_RING]);
+        const bridge_rr_t &e = b.rr_ring[s_rr_seen % BRIDGE_RR_RING];
+        rr_input(&s_rr, e.t_ms, e.rr_ms, e.hr);
         s_rr_seen++;
     }
     d->rr_ok = fresh;

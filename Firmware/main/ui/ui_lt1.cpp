@@ -19,7 +19,7 @@ static lt1_t s_test;
 
 // ---- Widgets ----
 static lv_obj_t *s_stage, *s_btn, *s_gear, *s_time, *s_time_sub, *s_power, *s_target;
-static lv_obj_t *s_alpha, *s_hr, *s_cad, *s_marker;
+static lv_obj_t *s_alpha, *s_alpha_sub, *s_hr, *s_cad, *s_marker;
 static lv_obj_t *s_running_box, *s_art, *s_status, *s_idle_box, *s_last, *s_result_btn;
 static ui_settings_t s_settings;
 // Result panel and confirmation
@@ -216,7 +216,7 @@ static int usable_stages(void)
     int n = 0;
     for (int i = 0; i < s_test.stage_count; i++) {
         const lt1_stage_t &st = s_test.stages[i];
-        if (st.art <= LT1_ART_MAX && st.alpha <= s.alpha_hi + 1e-4f && st.alpha >= s.alpha_lo - 1e-4f) n++;
+        if (st.reliable >= LT1_MIN_RELIABLE && st.alpha <= s.alpha_hi + 1e-4f && st.alpha >= s.alpha_lo - 1e-4f) n++;
     }
     return n;
 }
@@ -403,7 +403,7 @@ void Lt1_create(lv_obj_t *page)
     ui_rect(page, 320, 75, 1, 92, C_LINE, 0);
     ui_label_c(page, &font_txt_16, C_LABEL, 0, 75, 160, "DFA α1");
     s_alpha = ui_label_c(page, &font_num_56, C_DIM, 0, y_num(90, 58, 56), 160, "--");
-    ui_label_c(page, &font_txt_13, C_DIM, 0, 146, 160, "fenêtre 2 min\ntoutes les 5 s");
+    s_alpha_sub = ui_label_c(page, &font_txt_13, C_DIM, 0, 146, 160, "fenêtre 2 min\ntoutes les 5 s");
     ui_label_c(page, &font_txt_16, C_LABEL, 160, 75, 160, "♥ FC");
     s_hr = ui_label_c(page, &font_num_56, C_TEXT, 160, y_num(90, 58, 56), 160, "--");
     ui_label_c(page, &font_txt_13, C_DIM, 160, 146, 160, "bpm");
@@ -498,17 +498,21 @@ void Lt1_refresh(const ui_data_t *d)
     ui_show(s_gear, !running);
 
     // α1 and heart rate
+    // Window with more than ALPHA_ART_MAX % of artifacts: the value is shown dimmed, not on the bar, not used
+    const bool reliable = d->alpha_valid && d->art <= ALPHA_ART_MAX;
     if (d->alpha_valid) {
         snprintf(text, sizeof(text), "%.2f", d->alpha);
         ui_set_text(s_alpha, text);
-        ui_set_color(s_alpha, d->alpha >= 0.75f ? C_OK : d->alpha >= 0.5f ? C_BUSY : C_ERROR);
+        ui_set_color(s_alpha, !reliable ? C_DIM : d->alpha >= 0.75f ? C_OK : d->alpha >= 0.5f ? C_BUSY : C_ERROR);
         lv_obj_set_pos(s_marker, BAR_X + (int)lroundf(calc_alpha_bar_x(d->alpha, BAR_W)) - 7, BAR_Y - 14);
-        ui_show(s_marker, true);
+        ui_show(s_marker, reliable);
     } else {
         ui_set_text(s_alpha, "--");
         ui_set_color(s_alpha, C_DIM);
         ui_show(s_marker, false);
     }
+    ui_set_text(s_alpha_sub, d->alpha_valid && !reliable ? "signal faible\nnon utilisé" : "fenêtre 2 min\ntoutes les 5 s");
+    ui_set_color(s_alpha_sub, d->alpha_valid && !reliable ? C_ERROR : C_DIM);
     if (d->hr_valid) snprintf(text, sizeof(text), "%d", d->hr);
     else snprintf(text, sizeof(text), "--");
     ui_set_text(s_hr, text);
@@ -524,9 +528,10 @@ void Lt1_refresh(const ui_data_t *d)
         char *dot = strchr(text, '.');
         if (dot) *dot = ',';
         ui_set_text(s_art, text);
-        ui_set_color(s_art, d->alpha_valid && d->art > LT1_ART_MAX ? C_ERROR : C_OK);
-        if (s_test.state == LT1_STAGE && lt1_stage_art(&s_test) > LT1_ART_MAX) {
-            ui_set_text(s_status, "Palier exclu (> 3 %)");
+        ui_set_color(s_art, d->alpha_valid && !reliable ? C_ERROR : C_OK);
+        if (s_test.state == LT1_STAGE && s_test.t >= LT1_SETTLE_S && s_test.n_all >= LT1_MIN_RELIABLE &&
+            s_test.n < LT1_MIN_RELIABLE) {
+            ui_set_text(s_status, "Palier : α1 peu fiables");
             ui_set_color(s_status, C_ERROR);
         } else {
             snprintf(text, sizeof(text), "Paliers utilisables : %d", usable_stages());

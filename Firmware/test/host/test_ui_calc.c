@@ -84,6 +84,29 @@ static void test_rr(void)
     CHECK(n == 24 && s_win[23] == 1000, "artifact replaced: %f", s_win[23]);
     CHECK(NEAR(art, 100.0 * 4 / 24, 1e-3), "artifacts %f %%", art);
 
+    // Input checks: frames every 500 ms at 120 bpm (RR 500 ms), applied 5 s later
+    rr_reset(&s_rr);
+    uint32_t t = 0;
+    for (int i = 0; i < 40; i++, t += 500) rr_input(&s_rr, t, 500, 120);
+    n = rr_window(&s_rr, s_win, &art);
+    CHECK(n == 30 && art == 0, "input delayed 5 s: n %d (30) art %f", n, art);
+    // A run of doubled intervals with the heart rate of the frame still at 120: deleted, not in the series
+    for (int i = 0; i < 6; i++, t += 500) rr_input(&s_rr, t, 1000, 120);
+    for (int i = 0; i < 20; i++, t += 500) rr_input(&s_rr, t, 500, 120);
+    n = rr_window(&s_rr, s_win, &art);
+    float mx = 0;
+    for (int i = 0; i < n; i++) mx = s_win[i] > mx ? s_win[i] : mx;
+    CHECK(n == 50 && mx == 500 && NEAR(art, 100.0 * 6 / 56, 1e-3), "doubled run deleted: n %d max %f art %f", n, mx, art);
+    // Frame without RR: the intervals of the 5 s before and after are deleted
+    rr_reset(&s_rr);
+    t = 0;
+    for (int i = 0; i < 40; i++, t += 500) rr_input(&s_rr, t, 500, 120);
+    rr_input(&s_rr, t - 250, 0, 120);                           // Between the last two frames
+    for (int i = 0; i < 40; i++, t += 500) rr_input(&s_rr, t, 500, 120);
+    n = rr_window(&s_rr, s_win, &art);
+    // Deleted: received at t >= 19750 - 5000 (frames 30..39: 10) and before 19750 + 5000 (frames 40..49: 10)
+    CHECK(n == 50 && NEAR(art, 100.0 * 20 / 70, 1e-3), "gap: n %d (50) art %f", n, art);
+
     // Window: 2 minutes
     rr_reset(&s_rr);
     for (int i = 0; i < 400; i++) rr_add(&s_rr, 500);
@@ -188,7 +211,7 @@ static void test_lt1(void)
         float a = 0.75f + mp * (p - 218);
         const float hr = 147 + (a - 0.75f) / mh;
         if (k <= 2) a = 1.2f - 0.1f * (k - 1);                    // Out of range (α1 > 1.0)
-        const float art = k == 3 ? 4.2f : 1.0f;                   // Excluded
+        const float art = k == 3 ? 6.0f : 1.0f;                   // Excluded (α1 not reliable: > 5 %)
         for (int sec = 0; sec < 240; sec++) {
             if (sec % 5 == 0) CHECK(!lt1_sample(&t, &s, a, hr, p, art), "no stop");
             lt1_tick(&t, &s, 1);

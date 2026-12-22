@@ -152,7 +152,8 @@ Nom de l'appareil en 24 px gras blanc. « Réessayer » relance immédiatement l
   - « ♥ FC », valeur 56 px, « bpm ».
 - **Barre α1** (x 30, y 232, 420 × 10) : vert de 1,2 à 0,75, orange de 0,75 à 0,5, rouge de 0,5 à 0,3 ; un triangle blanc au-dessus marque α1 (§ 6.5). Étiquettes « 0.75 · LT1 » et « 0.5 · LT2 » dessous.
 - **Bas** (y 272 à 320) :
-  - pendant le test : « Artefacts x,x % » (vert ≤ 3 %, rouge > 3 %) et à droite « Paliers utilisables : n », ou « **Palier exclu (> 3 %)** » en rouge si le palier en cours dépasse 3 % ;
+  - pendant le test : « Artefacts x,x % » (vert ≤ 5 %, rouge > 5 %) et à droite « Paliers utilisables : n », ou « **Palier : α1 peu fiables** » en rouge si le palier en cours a moins de 6 α1 fiables ;
+  - un α1 dont la fenêtre dépasse 5 % d'artefacts (corrigés ou supprimés) est affiché en gris, sous-titre « signal faible / non utilisé » en rouge, sans curseur sur la barre ; il ne compte ni dans la moyenne du palier ni pour l'arrêt automatique. Un palier est exclu s'il a moins de 6 α1 fiables (modifié le 2026-12-21, avant : palier exclu si sa moyenne d'artefacts dépassait 3 %) ;
   - hors test : « Dernier : <date> · LT1 xxx bpm · xxx W » (ou « Aucun test enregistré ») et bouton « Résultat ».
 - **Note importante** : l'IC4 a une résistance manuelle. L'appareil ne peut pas imposer la puissance ; il affiche la cible et je règle la molette.
 

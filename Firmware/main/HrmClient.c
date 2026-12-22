@@ -488,6 +488,13 @@ static bool rr_is_new(int64_t now_us, uint32_t rr_ms, uint16_t raw)
     return true;
 }
 
+// Call with the bridge lock held
+static void rr_ring_put(uint32_t t_ms, uint16_t rr_ms, unsigned bpm)
+{
+    g_bridge.rr_ring[g_bridge.rr_total % BRIDGE_RR_RING] = (bridge_rr_t){t_ms, rr_ms, (uint8_t)(bpm <= 255 ? bpm : 0), 0};
+    g_bridge.rr_total++;
+}
+
 static void on_heart_rate(struct os_mbuf *om)
 {
     uint8_t d[32] = {0};
@@ -502,7 +509,13 @@ static void on_heart_rate(struct os_mbuf *om)
     const int64_t now = esp_timer_get_time();
     s_last_data_us = now;   // The strap is sending: the link is alive
     s_conn_values++;
-    if (bpm == 0 || bpm > 255 || no_contact) return;
+    if (bpm == 0 || bpm > 255 || no_contact) {
+        Bridge_lock();
+        rr_ring_put((uint32_t)(now / 1000), 0, 0);   // Signal lost: the intervals around it are deleted
+        Bridge_unlock();
+        rrlog_add((uint32_t)(now / 1000), 0, 0, 0);
+        return;
+    }
 
     // Optional fields: energy expended (bit 3, uint16), then RR intervals (bit 4, uint16 each, 1/1024 s)
     unsigned pos = uint16_format ? 3 : 2;
@@ -526,10 +539,8 @@ static void on_heart_rate(struct os_mbuf *om)
     g_bridge.hr_bpm = (uint8_t)bpm;
     g_bridge.hr_last_us = now;
     g_bridge.hrm_frames++;
-    for (unsigned i = 0; i < rr_count; i++) {
-        g_bridge.rr_ring[g_bridge.rr_total % BRIDGE_RR_RING] = rr[i];
-        g_bridge.rr_total++;
-    }
+    for (unsigned i = 0; i < rr_count; i++) rr_ring_put(t_ms, rr[i], bpm);
+    if (!(d[0] & 0x10)) rr_ring_put(t_ms, 0, bpm);   // Frame without RR: the strap lost the signal
     if (rr_count) g_bridge.rr_last_us = now;
     Bridge_unlock();
     BleServer_relayHeartRate((uint8_t)bpm);

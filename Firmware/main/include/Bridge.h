@@ -24,6 +24,12 @@
     #define BRIDGE_CHARS_MAX 12   // Characteristics of the IC4 FTMS service kept for the diagnostic
     #define BRIDGE_SEEN_MAX  6    // Devices seen while scanning
     #define BRIDGE_RR_RING   32   // Last RR intervals of the HRM 600 (user interface: DFA α1)
+    typedef struct {
+        uint32_t t_ms;                    // Reception time (esp_timer, ms)
+        uint16_t rr_ms;                   // Interval, ms; 0: frame without RR interval
+        uint8_t hr;                       // Heart rate of the frame, bpm (0: unknown)
+        uint8_t reserved;
+    } bridge_rr_t;
 
     // Whole bridge state: written by the NimBLE task (Bridge_lock), read with Bridge_getStatus (UI, console)
     typedef struct {
@@ -85,9 +91,11 @@
         // Heart rate (HRM 600). The IC4 only receives the heart rate: never taken from it.
         uint8_t hr_bpm;
         int64_t hr_last_us;               // 0: never
-        // RR intervals (ms) of the Heart Rate Measurement, in arrival order: interval i is rr_ring[i % BRIDGE_RR_RING]
-        uint16_t rr_ring[BRIDGE_RR_RING];
-        uint32_t rr_total;                // Intervals received since boot
+        // RR intervals of the Heart Rate Measurement, in arrival order: entry i is rr_ring[i % BRIDGE_RR_RING]. One
+        // entry per new interval (repeats of the HRM 600 left out), and one with rr_ms 0 for a frame without RR or
+        // without skin contact (the strap lost the signal: the user interface deletes the intervals around it).
+        bridge_rr_t rr_ring[BRIDGE_RR_RING];
+        uint32_t rr_total;                // Entries written since boot
         int64_t rr_last_us;               // 0: never
 
         // Clients (peripheral: Fenix 8, IC4 console, nRF Connect...)
