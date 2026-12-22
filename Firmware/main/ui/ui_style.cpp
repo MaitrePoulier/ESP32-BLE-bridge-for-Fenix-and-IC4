@@ -376,22 +376,25 @@ void ui_settings_create(ui_settings_t *s, const char *title, const char *const *
     lv_obj_set_style_pad_hor(b, 20, 0);
     lv_obj_align(b, LV_ALIGN_TOP_RIGHT, -14, 7);
 
-    // 2 columns × 3 rows of 62 px, gap 8 × 12
-    const int col_w = (UI_W - 28 - 12) / 2;
+    // 2 columns × 3 rows of 62 px, gap 8 × 12 (3 columns above 6 settings)
+    if (count > 9) count = s->count = 9;
+    const int cols = count > 6 ? 3 : 2;
+    const int col_w = (UI_W - 28 - 12 * (cols - 1)) / cols;
+    const int btn_w = cols == 3 ? 40 : 44;
     for (int i = 0; i < count; i++) {
-        const int x = 14 + (i % 2) * (col_w + 12), y = 52 + (i / 2) * 70;
+        const int x = 14 + (i % cols) * (col_w + 12), y = 52 + (i / cols) * 70;
         ui_rect(p, x, y, col_w, 1, C_LINE2, 0);
         lv_obj_t *l = ui_label(p, &font_txt_14, C_LABEL, labels[i]);
         lv_obj_set_pos(l, x, y + 3);
-        lv_obj_t *minus = ui_round(p, "\xE2\x88\x92", 44, 40, step_click, step_arg(step, i, -1));   // −
+        lv_obj_t *minus = ui_round(p, "\xE2\x88\x92", btn_w, 40, step_click, step_arg(step, i, -1));   // −
         lv_obj_set_pos(minus, x, y + 22);
-        lv_obj_t *plus = ui_round(p, "+", 44, 40, step_click, step_arg(step, i, +1));
-        lv_obj_set_pos(plus, x + col_w - 44, y + 22);
-        s->value[i] = ui_label_c(p, &font_num_26, C_TEXT, x + 44, y + 26, col_w - 88, "");
+        lv_obj_t *plus = ui_round(p, "+", btn_w, 40, step_click, step_arg(step, i, +1));
+        lv_obj_set_pos(plus, x + col_w - btn_w, y + 22);
+        s->value[i] = ui_label_c(p, &font_num_26, C_TEXT, x + btn_w, y + 26, col_w - 2 * btn_w, "");
     }
     if (note) {
         lv_obj_t *n = ui_label(p, &font_txt_13, C_DIM, note);
-        if (count % 2) {            // Odd number of settings: the note fills the free cell
+        if (cols == 2 && count % 2) {   // Odd number of settings: the note fills the free cell
             lv_obj_set_width(n, col_w);
             lv_obj_set_pos(n, 14 + col_w + 12, 52 + (count / 2) * 70 + 4);
         } else {

@@ -505,3 +505,292 @@ alert_t band_alert_update(band_alert_t *a, band_pos_t pos, float dt, float hold_
     }
     return ALERT_NONE;
 }
+
+// =============================================================================================================
+// VO₂max intervals (fixed time)
+// =============================================================================================================
+
+const vo2_preset_t VO2_PRESET[VO2_PRESETS] = {{4, 240, 180}, {5, 240, 180}, {6, 240, 180}, {5, 300, 180}, {8, 120, 120}};
+
+#define VO2_SURGE_1_S  360
+#define VO2_SURGE_2_S  480
+
+static void vo2_win_init(vo2_win_t *w, int n, float bucket_s)
+{
+    memset(w, 0, sizeof(*w));
+    w->n = n;
+    w->bucket_s = bucket_s;
+}
+static void vo2_win_add(vo2_win_t *w, float dt, bool valid, float x)
+{
+    while (dt > 0) {
+        const float step = fminf(dt, w->bucket_s - w->bucket_t);
+        if (valid) {
+            w->sum[w->head] += x * step;
+            w->time[w->head] += step;
+        }
+        w->bucket_t += step;
+        dt -= step;
+        if (w->bucket_t >= w->bucket_s - 1e-6f) {
+            w->head = (w->head + 1) % w->n;
+            w->sum[w->head] = w->time[w->head] = 0;
+            w->bucket_t = 0;
+        }
+    }
+}
+static bool vo2_win_mean(const vo2_win_t *w, float *x)
+{
+    float sum = 0, time = 0;
+    for (int i = 0; i < w->n; i++) { sum += w->sum[i]; time += w->time[i]; }
+    if (time < 0.05f) return false;
+    *x = sum / time;
+    return true;
+}
+static void vo2_win_clear(vo2_win_t *w) { vo2_win_init(w, w->n, w->bucket_s); }
+
+void vo2_defaults(vo2_settings_t *s)
+{
+    memset(s, 0, sizeof(*s));
+    s->warm_s = 600;
+    s->effort_s = 240;
+    s->rest_s = 180;
+    s->cool_s = 300;
+    s->p_effort = 260;
+    s->p_rest = 120;
+    s->cycles = 4;
+    s->hr_max = 183;
+    s->surges = 1;
+}
+
+void vo2_init(vo2_t *v)
+{
+    memset(v, 0, sizeof(*v));
+    v->state = VO2_IDLE;
+    v->since_effort = -1;
+    vo2_win_init(&v->pw_show, 30, VO2_POWER_S / 30);
+    vo2_win_init(&v->pw_color, 20, VO2_COLOR_S / 20);
+    vo2_win_init(&v->pw_last, 60, VO2_LAST_S / 60);
+}
+void vo2_start(vo2_t *v)
+{
+    const vo2_win_t show = v->pw_show;   // The live power goes on
+    vo2_init(v);
+    if (show.n) v->pw_show = show;
+    v->state = VO2_WARM;
+}
+
+float vo2_phase_s(const vo2_t *v, const vo2_settings_t *s)
+{
+    switch (v->state) {
+        case VO2_WARM:   return s->warm_s;
+        case VO2_EFFORT: return s->effort_s;
+        case VO2_REST:   return s->rest_s;
+        case VO2_COOL:   return s->cool_s;
+        default:         return 0;
+    }
+}
+
+float vo2_left_s(const vo2_t *v, const vo2_settings_t *s)
+{
+    const float left = vo2_phase_s(v, s) - v->t;
+    return left > 0 ? left : 0;
+}
+
+// The phase that follows the current one ends in an effort
+static bool vo2_effort_next(const vo2_t *v, const vo2_settings_t *s)
+{
+    return v->state == VO2_WARM || (v->state == VO2_REST && v->cycle < s->cycles);
+}
+
+int vo2_countdown(const vo2_t *v, const vo2_settings_t *s)
+{
+    if (!vo2_effort_next(v, s)) return 0;
+    const float left = vo2_left_s(v, s);
+    return left > 0 && left <= VO2_COUNTDOWN_S ? (int)ceilf(left) : 0;
+}
+
+static bool vo2_in_surge(const vo2_settings_t *s, float t)
+{
+    if (!s->surges) return false;
+    const int starts[2] = {VO2_SURGE_1_S, VO2_SURGE_2_S};
+    for (int i = 0; i < 2; i++) {
+        // A surge only if it ends before the countdown of the first effort
+        if (starts[i] + VO2_SURGE_S > s->warm_s - VO2_COUNTDOWN_S) continue;
+        if (t >= starts[i] && t < starts[i] + VO2_SURGE_S) return true;
+    }
+    return false;
+}
+
+bool vo2_surge(const vo2_t *v, const vo2_settings_t *s)
+{
+    return v->state == VO2_WARM && vo2_in_surge(s, v->t);
+}
+
+float vo2_target_w(const vo2_t *v, const vo2_settings_t *s)
+{
+    switch (v->state) {
+        case VO2_WARM:   return vo2_surge(v, s) ? s->p_effort : s->p_rest;
+        case VO2_EFFORT: return s->p_effort;
+        case VO2_REST:
+        case VO2_COOL:   return s->p_rest;
+        default:         return 0;
+    }
+}
+
+// Next phase, t = 0. Returns its event.
+static vo2_event_t vo2_next(vo2_t *v, const vo2_settings_t *s)
+{
+    v->t = 0;
+    vo2_win_clear(&v->pw_color);         // The colour follows the new target at once
+    switch (v->state) {
+        case VO2_WARM:
+        case VO2_REST:
+            if (v->state == VO2_REST && v->cycle >= s->cycles) { v->state = VO2_COOL; return VO2_EV_PHASE; }
+            v->state = VO2_EFFORT;
+            v->cycle++;
+            if (v->cycle > VO2_MAX_CYCLES) v->cycle = VO2_MAX_CYCLES;
+            v->effort_count = v->cycle;
+            memset(&v->efforts[v->cycle - 1], 0, sizeof(v->efforts[0]));
+            vo2_win_clear(&v->pw_last);
+            v->since_effort = -1;        // The previous recovery measure is over
+            return VO2_EV_GO;
+        case VO2_EFFORT:
+            v->state = VO2_REST;
+            v->since_effort = 0;
+            return VO2_EV_PHASE;
+        case VO2_COOL:
+            v->state = VO2_DONE;
+            v->paused = false;
+            return VO2_EV_DONE;
+        default:
+            return VO2_EV_NONE;
+    }
+}
+
+
+bool vo2_power(const vo2_t *v, float *p) { return v->pw_show.n && vo2_win_mean(&v->pw_show, p); }
+bool vo2_power_color(const vo2_t *v, float *p) { return v->pw_color.n && vo2_win_mean(&v->pw_color, p); }
+
+band_pos_t vo2_power_band(float p, float target)
+{
+    return band_pos(p, target * (1 - VO2_POWER_TOL), target * (1 + VO2_POWER_TOL));
+}
+
+vo2_event_t vo2_tick(vo2_t *v, const vo2_settings_t *s, float dt, bool p_valid, float p, bool hr_valid, int hr,
+                     bool cad_valid, float cad)
+{
+    if (dt > 0) vo2_win_add(&v->pw_show, dt, p_valid, p);
+    if (v->state == VO2_IDLE || v->state == VO2_DONE || v->paused || dt <= 0) return VO2_EV_NONE;
+    vo2_win_add(&v->pw_color, dt, p_valid, p);
+    vo2_event_t ev = VO2_EV_NONE;
+    const float before = v->t;
+    v->t += dt;
+
+    // Measures of the effort
+    if (v->state == VO2_EFFORT && v->cycle >= 1) {
+        vo2_effort_t *e = &v->efforts[v->cycle - 1];
+        e->time_s += dt;
+        if (p_valid) { e->p_time += dt; e->p_sum += p * dt; }
+        if (cad_valid) { e->c_time += dt; e->c_sum += cad * dt; }
+        vo2_win_add(&v->pw_last, dt, p_valid, p);
+        float last;
+        if (e->time_s >= 1 && vo2_win_mean(&v->pw_last, &last)) e->p_last = last;
+        if (hr_valid && hr > 0) {
+            e->hr_time += dt;
+            e->hr_sum += hr * dt;
+            if (hr > e->hr_peak) e->hr_peak = (uint8_t)(hr < 255 ? hr : 255);
+            if (hr * 10 >= 9 * s->hr_max) e->t_hr90 += dt;
+        }
+    }
+    // Heart rate 60 s after the end of the last effort
+    if (v->since_effort >= 0) {
+        v->since_effort += dt;
+        if (v->since_effort >= VO2_HR_RECOVERY_S) {
+            if (hr_valid && hr > 0 && v->effort_count >= 1) v->efforts[v->effort_count - 1].hr_after = (uint8_t)hr;
+            v->since_effort = -1;
+        }
+    }
+
+    // Countdown beeps (3, 2, 1) and warm-up surges
+    if (vo2_effort_next(v, s)) {
+        const float len = vo2_phase_s(v, s);
+        for (int k = 3; k >= 1; k--) {
+            if (len - before > k && len - v->t <= k) ev = VO2_EV_COUNT;
+        }
+    }
+    if (v->state == VO2_WARM) {
+        const bool was = vo2_in_surge(s, before), is = vo2_in_surge(s, v->t);
+        if (!was && is) ev = VO2_EV_SURGE;
+        else if (was && !is) ev = VO2_EV_SURGE_END;
+    }
+
+    // End of the phase: the next one (several if dt is long; the time left over is carried)
+    while (v->state != VO2_DONE && v->t >= vo2_phase_s(v, s)) {
+        const float over = v->t - vo2_phase_s(v, s);
+        ev = vo2_next(v, s);
+        v->t = over;
+    }
+    return ev;
+}
+
+void vo2_pause(vo2_t *v, bool paused)
+{
+    if (v->state != VO2_IDLE && v->state != VO2_DONE) v->paused = paused;
+}
+
+vo2_event_t vo2_skip(vo2_t *v, const vo2_settings_t *s)
+{
+    if (v->state == VO2_IDLE || v->state == VO2_DONE) return VO2_EV_NONE;
+    v->paused = false;
+    return vo2_next(v, s);
+}
+
+void vo2_stop(vo2_t *v)
+{
+    v->state = VO2_DONE;
+    v->paused = false;
+}
+
+bool vo2_effort_cadence(const vo2_effort_t *e, float *rpm)
+{
+    if (e->c_time < 1) return false;
+    *rpm = e->c_sum / e->c_time;
+    return true;
+}
+bool vo2_effort_power(const vo2_effort_t *e, float *p)
+{
+    if (e->p_time < 1) return false;
+    *p = e->p_sum / e->p_time;
+    return true;
+}
+
+bool vo2_effort_hr(const vo2_effort_t *e, float *hr)
+{
+    if (e->hr_time < 1) return false;
+    *hr = e->hr_sum / e->hr_time;
+    return true;
+}
+
+void vo2_totals(const vo2_t *v, vo2_totals_t *t)
+{
+    memset(t, 0, sizeof(*t));
+    float p_sum = 0, p_time = 0, first = 0, last = 0;
+    int with_power = 0;
+    for (int i = 0; i < v->effort_count && i < VO2_MAX_CYCLES; i++) {
+        const vo2_effort_t *e = &v->efforts[i];
+        t->t_hr90 += e->t_hr90;
+        p_sum += e->p_sum;
+        p_time += e->p_time;
+        float p;
+        if (vo2_effort_power(e, &p)) {
+            if (with_power == 0) first = p;
+            last = p;
+            with_power++;
+        }
+    }
+    if (p_time >= 1) t->p_mean = p_sum / p_time;
+    if (with_power >= 2 && first > 0) {
+        t->drop_pct = (last - first) / first * 100;
+        t->drop_valid = true;
+    }
+}

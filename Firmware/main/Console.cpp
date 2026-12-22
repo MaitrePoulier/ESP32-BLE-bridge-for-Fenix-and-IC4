@@ -346,9 +346,18 @@ static int ui_benchmark(int argc, char **argv) {
 
 static int ui_page(int argc, char **argv) {
     const int page = atoi(argv[1]);
-    if (page < 0 || page > 4) { printf("Screen 0 to 4: 0 Connexions, 1 Zone 2, 2 Intervalles, 3 Test LT1, 4 Zones de FC\n"); return 1; }
+    if (page < 0 || page > 5) { printf("Screen 0 to 5: 0 Connexions, 1 Zone 2, 2 Seuil, 3 VO2 max, 4 Test LT1, 5 Zones de FC\n"); return 1; }
     Gui_requestPage(page);
     return 0;
+}
+
+static int ui_vo2(int argc, char **argv) {
+    static const char *const ACTIONS[7] = {"start", "pause", "skip", "settings", "summary", "close", "example"};
+    for (int i = 0; i < 7; i++) {
+        if (strcmp(argv[1], ACTIONS[i]) == 0) { Gui_requestVo2(i); return 0; }
+    }
+    printf("Actions: start (start / stop), pause, skip, settings, summary, close, example\n");
+    return 1;
 }
 
 static int ui_shot(int argc, char **argv) {
@@ -359,8 +368,10 @@ static int ui_shot(int argc, char **argv) {
 static const subcmd_t ui_subs[] = {
     {"shot", "", 0, 0, &ui_shot,
      "Print the displayed screen (RGB565, one base64 line per pixel row): pictures of the README."},
-    {"page", "<0-4>", 1, 1, &ui_page,
-     "Show a screen: 0 Connexions, 1 Zone 2, 2 Intervalles, 3 Test LT1, 4 Zones de FC."},
+    {"vo2", "<action>", 1, 1, &ui_vo2,
+     "VO2 max screen: start (start / stop), pause, skip, settings, summary, close, example (session of 4 efforts)."},
+    {"page", "<0-5>", 1, 1, &ui_page,
+     "Show a screen: 0 Connexions, 1 Zone 2, 2 Seuil, 3 VO2 max, 4 Test LT1, 5 Zones de FC."},
     {"perf", "[off]", 0, 1, &ui_perf,
      "Print LVGL FPS / CPU / render / flush of the displayed screen every second; off stops it."},
     {"benchmark", "", 0, 0, &ui_benchmark,

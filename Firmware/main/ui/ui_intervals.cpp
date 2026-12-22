@@ -1,4 +1,4 @@
-// Screen 3, Intervalles (§ 4.3, 6.11): intervals at threshold on the bike. The time of a high intensity phase only
+// Screen 3, Seuil (§ 4.3, 6.11): intervals at threshold on the bike. The time of a high intensity phase only
 // counts while the heart rate is in the band [FC basse, FC haute].
 #include "ui_main.h"
 #include "ui_style.h"
@@ -140,7 +140,7 @@ void Intervals_create(lv_obj_t *page)
     lv_obj_set_style_pad_hor(gear, 0, 0);
 
     static const char *const LABELS[6] = {"Échauffement facile", "Haute intensité", "Pause", "Cycles", "FC basse", "FC haute"};
-    ui_settings_create(&s_settings, "Réglages des intervalles", LABELS, 6,
+    ui_settings_create(&s_settings, "Réglages du seuil", LABELS, 6,
                        "Le temps compte seulement quand la FC est dans la plage.", settings_step, settings_ok);
 }
 

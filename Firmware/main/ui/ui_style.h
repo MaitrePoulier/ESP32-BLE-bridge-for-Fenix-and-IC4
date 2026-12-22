@@ -89,11 +89,11 @@
     void ui_toast(const char *text);                               // 3 s message
     void ui_toast_hide(void);
 
-    // ---- Settings panel: title + OK, grid of 2 columns of − value + (§ 4.3) ----
+    // ---- Settings panel: title + OK, grid of − value + (§ 4.3): 2 columns × 3 rows, 3 × 3 above 6 settings ----
     typedef void (*ui_step_cb_t)(int field, int dir);
     typedef struct {
         lv_obj_t *panel;
-        lv_obj_t *value[6];
+        lv_obj_t *value[9];
         int count;
     } ui_settings_t;
     void ui_settings_create(ui_settings_t *s, const char *title, const char *const *labels, int count,

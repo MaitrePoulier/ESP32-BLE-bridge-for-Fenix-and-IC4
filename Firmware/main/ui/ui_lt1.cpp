@@ -1,4 +1,4 @@
-// Screen 4, Test LT1 (§ 4.4, 6.5, 6.8 to 6.10): warm-up ramp 120 → 150 W, then stages of + ΔP until "Arrêter" or
+// Screen 5, Test LT1 (§ 4.5, 6.5, 6.8 to 6.10): warm-up ramp 120 → 150 W, then stages of + ΔP until "Arrêter" or
 // α1 below the low bound for 30 s; LT1 at α1 = 0.75 and LT2 estimated at α1 = 0.5 by linear regression on the
 // stages kept. The IC4 resistance is manual: the target is shown, the rider turns the knob.
 #include "ui_main.h"
@@ -49,7 +49,7 @@ static void format_alpha(char *out, size_t size, float a, bool short_form)
     if (short_form && n > 0 && out[n - 1] == '0') out[n - 1] = '\0';
 }
 
-// ---- Result panel (§ 4.4) ----
+// ---- Result panel (§ 4.5) ----
 static void result_fill(void)
 {
     const ui_store_t &st = g_ui_store;
@@ -301,7 +301,7 @@ static void toggle(void *arg)
     }
 }
 
-// ---- Settings (§ 4.4) ----
+// ---- Settings (§ 4.5) ----
 static void settings_fill(void)
 {
     const lt1_settings_t &s = g_ui_store.lt1;

@@ -1,5 +1,5 @@
-// User interface of the IC4 Bridge (Firmware/INSTRUCTIONS_CLAUDE_CODE_UI.md): 5 screens changed by the ‹ › buttons of
-// the top bar, Connexions → Zone 2 → Intervalles → Test LT1 → Zones de FC (loop). LVGL loop only.
+// User interface of the IC4 Bridge (Firmware/INSTRUCTIONS_CLAUDE_CODE_UI.md): 6 screens changed by the ‹ › buttons of
+// the top bar, Connexions → Zone 2 → Seuil → VO₂ max → Test LT1 → Zones de FC (loop). LVGL loop only.
 #ifndef _UI_MAIN_H_
 #define _UI_MAIN_H_
 
@@ -12,7 +12,10 @@
 
     void Ui_create(void);                                  // After lv_init and the input device
     void Ui_stop(void);                                    // Before the screen is given to something else (benchmark)
-    void Ui_showPage(int page);                            // 0 Connexions ... 4 Zones de FC (console: ui page)
+    void Ui_showPage(int page);                            // 0 Connexions ... 5 Zones de FC (console: ui page)
+    // VO₂ max screen from the console (tests, pictures): 0 start/stop, 1 pause, 2 skip, 3 settings, 4 summary,
+    // 5 close the panels, 6 example session (4 efforts, done)
+    void Vo2_action(int action);
 
     #ifdef __cplusplus
     }
@@ -44,6 +47,9 @@
     void Intervals_create(lv_obj_t *page);
     void Intervals_tick(const ui_data_t *d);
     void Intervals_refresh(const ui_data_t *d);
+    void Vo2_create(lv_obj_t *page);
+    void Vo2_tick(const ui_data_t *d);
+    void Vo2_refresh(const ui_data_t *d);
     void Lt1_create(lv_obj_t *page);
     void Lt1_tick(const ui_data_t *d);
     void Lt1_refresh(const ui_data_t *d);

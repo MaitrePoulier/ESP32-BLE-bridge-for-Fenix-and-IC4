@@ -11,6 +11,7 @@
     void Sound_above(void);         // Above the target: ti! du! ti! du! (high-low, Garmin-like)
     void Sound_below(void);         // Below the target: du! ti! du! ti! (low-high)
     void Sound_go(void);            // Phase that starts an effort (rising)
+    void Sound_count(void);         // Countdown before an effort (3, 2, 1): one short beep
     void Sound_rest(void);          // Rest phase (falling)
     void Sound_stage(void);         // New LT1 stage (new target power)
     void Sound_measure(void);       // End of the stabilisation minute: the measure starts

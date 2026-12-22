@@ -1,4 +1,4 @@
-// Screen 5, Zones de FC (§ 4.5, 6.3): − / + move the start of a zone by 1 bpm, the end of the previous one follows.
+// Screen 6, Zones de FC (§ 4.6, 6.3): − / + move the start of a zone by 1 bpm, the end of the previous one follows.
 // The gauges of the other screens use the new bounds at once; saved in flash (ui_store).
 #include "ui_main.h"
 #include "ui_style.h"

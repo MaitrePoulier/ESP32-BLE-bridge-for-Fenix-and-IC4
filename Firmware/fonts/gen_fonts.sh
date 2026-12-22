@@ -3,18 +3,18 @@
 # Needs lv_font_conv (npm install -g lv_font_conv). Fonts: SIL Open Font License (OFL.txt).
 #   Barlow Condensed SemiBold: numbers        -> font_num_<size>
 #   Barlow Regular / SemiBold: text           -> font_txt_<size> / font_bold_<size>
-#   Glyphs missing from Barlow (α → ♥ ✓): Noto Sans, Noto Sans Symbols, Noto Sans Symbols 2
+#   Glyphs missing from Barlow (α ₂ → ♥ ✓): Noto Sans, Noto Sans Symbols, Noto Sans Symbols 2
 # Fonts not used by the code are removed by the linker.
 set -e
 cd "$(dirname "$0")"
 OUT=../main/ui/fonts
 mkdir -p "$OUT"
 
-NUM_SIZES="20 24 26 30 38 40 42 52 56"
+NUM_SIZES="20 24 26 30 38 40 42 52 56 80"
 TXT_SIZES="13 14 15 16 17 18 19 20 22 24"
-NUM_SYMBOLS="0123456789:.,+-%W/ km"
+NUM_SYMBOLS="0123456789:.,+-%W/ kmbpr"            # Units: km, bpm, rpm
 NUM_RANGES="0x2013,0x2014,0x00D7"                   # – — ×
-TXT_RANGES="0x20-0x7E,0xA0-0xFF,0x2013,0x2014,0x2019,0x201C,0x201D,0x2026,0x2212"
+TXT_RANGES="0x20-0x7E,0xA0-0xFF,0x2013,0x2014,0x2019,0x201C,0x201D,0x2026,0x2212,0x2265"   # ... − ≥
 
 gen() {   # gen <name> <size> <args...>
     local name=$1 size=$2; shift 2
@@ -27,10 +27,10 @@ for s in $NUM_SIZES; do
 done
 for s in $TXT_SIZES; do
     gen font_txt_$s $s --font Barlow-Regular.ttf --range "$TXT_RANGES" \
-        --font NotoSans-Regular.ttf --range 0x3B1 --font NotoSansSymbols.ttf --range 0x2192 \
+        --font NotoSans-Regular.ttf --range 0x3B1,0x2082 --font NotoSansSymbols.ttf --range 0x2192 \
         --font NotoSansSymbols2-Regular.ttf --range 0x2665,0x2713
     gen font_bold_$s $s --font Barlow-SemiBold.ttf --range "$TXT_RANGES" \
-        --font NotoSans-SemiBold.ttf --range 0x3B1 --font NotoSansSymbols.ttf --range 0x2192 \
+        --font NotoSans-SemiBold.ttf --range 0x3B1,0x2082 --font NotoSansSymbols.ttf --range 0x2192 \
         --font NotoSansSymbols2-Regular.ttf --range 0x2665,0x2713
 done
 

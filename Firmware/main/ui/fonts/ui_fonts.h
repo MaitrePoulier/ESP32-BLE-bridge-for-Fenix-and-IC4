@@ -20,6 +20,7 @@ LV_FONT_DECLARE(font_num_40);
 LV_FONT_DECLARE(font_num_42);
 LV_FONT_DECLARE(font_num_52);
 LV_FONT_DECLARE(font_num_56);
+LV_FONT_DECLARE(font_num_80);
 LV_FONT_DECLARE(font_txt_13);
 LV_FONT_DECLARE(font_txt_14);
 LV_FONT_DECLARE(font_txt_15);

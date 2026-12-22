@@ -1,7 +1,7 @@
 /*******************************************************************************
  * Size: 19 px
  * Bpp: 4
- * Opts: --bpp 4 --size 19 --no-compress --format lvgl --lv-include lvgl.h --lv-font-name font_bold_19 -o ../main/ui/fonts/font_bold_19.c --font Barlow-SemiBold.ttf --range 0x20-0x7E,0xA0-0xFF,0x2013,0x2014,0x2019,0x201C,0x201D,0x2026,0x2212 --font NotoSans-SemiBold.ttf --range 0x3B1 --font NotoSansSymbols.ttf --range 0x2192 --font NotoSansSymbols2-Regular.ttf --range 0x2665,0x2713
+ * Opts: --bpp 4 --size 19 --no-compress --format lvgl --lv-include lvgl.h --lv-font-name font_bold_19 -o ../main/ui/fonts/font_bold_19.c --font Barlow-SemiBold.ttf --range 0x20-0x7E,0xA0-0xFF,0x2013,0x2014,0x2019,0x201C,0x201D,0x2026,0x2212,0x2265 --font NotoSans-SemiBold.ttf --range 0x3B1,0x2082 --font NotoSansSymbols.ttf --range 0x2192 --font NotoSansSymbols2-Regular.ttf --range 0x2665,0x2713
  ******************************************************************************/
 
 #ifdef LV_LVGL_H_INCLUDE_SIMPLE
@@ -1921,6 +1921,12 @@ static LV_ATTRIBUTE_LARGE_CONST const uint8_t glyph_bitmap[] = {
     0xc0, 0x6, 0xff, 0x20, 0x2f, 0xf6, 0x7f, 0x70,
     0x3, 0xec, 0x0, 0xc, 0xe2,
 
+    /* U+2082 "₂" */
+    0x7, 0xef, 0xd4, 0x3, 0xfb, 0xaf, 0xf0, 0x1,
+    0x0, 0xdf, 0x10, 0x0, 0x4f, 0xb0, 0x0, 0x3f,
+    0xd1, 0x0, 0x4f, 0xc1, 0x0, 0x4f, 0xfa, 0x99,
+    0x28, 0xff, 0xff, 0xf4,
+
     /* U+2192 "→" */
     0x0, 0x0, 0x0, 0x0, 0x0, 0x8, 0x0, 0x0,
     0x0, 0x0, 0x0, 0x0, 0x0, 0x6c, 0x10, 0xc,
@@ -1931,6 +1937,15 @@ static LV_ATTRIBUTE_LARGE_CONST const uint8_t glyph_bitmap[] = {
     /* U+2212 "−" */
     0x2d, 0xdd, 0xdd, 0xdd, 0xc2, 0xff, 0xff, 0xff,
     0xfe, 0x0, 0x0, 0x0, 0x0, 0x0,
+
+    /* U+2265 "≥" */
+    0x18, 0x10, 0x0, 0x0, 0x2, 0xff, 0xa3, 0x0,
+    0x0, 0x8, 0xef, 0xfb, 0x40, 0x0, 0x0, 0x6d,
+    0xff, 0xd5, 0x0, 0x0, 0x4, 0xdf, 0xe0, 0x0,
+    0x5, 0xcf, 0xfc, 0x1, 0x7e, 0xff, 0xc5, 0x1,
+    0xff, 0xfb, 0x40, 0x0, 0x2f, 0x92, 0x0, 0x0,
+    0x0, 0x10, 0x0, 0x0, 0x0, 0x2e, 0xee, 0xee,
+    0xee, 0xd2, 0xff, 0xff, 0xff, 0xfe,
 
     /* U+2665 "♥" */
     0x0, 0x39, 0x94, 0x0, 0x49, 0x93, 0x0, 0x5,
@@ -2170,10 +2185,12 @@ static const lv_font_fmt_txt_glyph_dsc_t glyph_dsc[] = {
     {.bitmap_index = 11197, .adv_w = 100, .box_w = 7, .box_h = 5, .ofs_x = 0, .ofs_y = 8},
     {.bitmap_index = 11215, .adv_w = 100, .box_w = 7, .box_h = 5, .ofs_x = 0, .ofs_y = 8},
     {.bitmap_index = 11233, .adv_w = 253, .box_w = 14, .box_h = 3, .ofs_x = 1, .ofs_y = 0},
-    {.bitmap_index = 11254, .adv_w = 304, .box_w = 15, .box_h = 5, .ofs_x = 2, .ofs_y = 4},
-    {.bitmap_index = 11292, .adv_w = 149, .box_w = 9, .box_h = 3, .ofs_x = 0, .ofs_y = 4},
-    {.bitmap_index = 11306, .adv_w = 225, .box_w = 14, .box_h = 14, .ofs_x = 0, .ofs_y = 0},
-    {.bitmap_index = 11404, .adv_w = 252, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -1}
+    {.bitmap_index = 11254, .adv_w = 112, .box_w = 7, .box_h = 8, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 11282, .adv_w = 304, .box_w = 15, .box_h = 5, .ofs_x = 2, .ofs_y = 4},
+    {.bitmap_index = 11320, .adv_w = 149, .box_w = 9, .box_h = 3, .ofs_x = 0, .ofs_y = 4},
+    {.bitmap_index = 11334, .adv_w = 149, .box_w = 9, .box_h = 12, .ofs_x = 0, .ofs_y = 0},
+    {.bitmap_index = 11388, .adv_w = 225, .box_w = 14, .box_h = 14, .ofs_x = 0, .ofs_y = 0},
+    {.bitmap_index = 11486, .adv_w = 252, .box_w = 15, .box_h = 15, .ofs_x = 0, .ofs_y = -1}
 };
 
 /*---------------------
@@ -2181,8 +2198,8 @@ static const lv_font_fmt_txt_glyph_dsc_t glyph_dsc[] = {
  *--------------------*/
 
 static const uint16_t unicode_list_2[] = {
-    0x0, 0x1c62, 0x1c63, 0x1c68, 0x1c6b, 0x1c6c, 0x1c75, 0x1de1,
-    0x1e61, 0x22b4, 0x2362
+    0x0, 0x1c62, 0x1c63, 0x1c68, 0x1c6b, 0x1c6c, 0x1c75, 0x1cd1,
+    0x1de1, 0x1e61, 0x1eb4, 0x22b4, 0x2362
 };
 
 /*Collect the unicode lists and glyph_id offsets*/
@@ -2198,7 +2215,7 @@ static const lv_font_fmt_txt_cmap_t cmaps[] =
     },
     {
         .range_start = 945, .range_length = 9059, .glyph_id_start = 192,
-        .unicode_list = unicode_list_2, .glyph_id_ofs_list = NULL, .list_length = 11, .type = LV_FONT_FMT_TXT_CMAP_SPARSE_TINY
+        .unicode_list = unicode_list_2, .glyph_id_ofs_list = NULL, .list_length = 13, .type = LV_FONT_FMT_TXT_CMAP_SPARSE_TINY
     }
 };
 
@@ -2235,7 +2252,7 @@ static const uint8_t kern_left_class_mapping[] =
     33, 0, 3, 3, 3, 3, 3, 0,
     3, 0, 0, 0, 0, 45, 34, 45,
     48, 0, 0, 49, 50, 0, 0, 0,
-    0, 0, 0
+    0, 0, 0, 0, 0
 };
 
 /*Map glyph_ids to kern right classes*/
@@ -2266,7 +2283,7 @@ static const uint8_t kern_right_class_mapping[] =
     3, 0, 3, 3, 3, 3, 3, 0,
     3, 34, 34, 34, 34, 35, 32, 35,
     38, 0, 0, 39, 0, 40, 0, 0,
-    0, 0, 0
+    0, 0, 0, 0, 0
 };
 
 /*Kern values between classes*/

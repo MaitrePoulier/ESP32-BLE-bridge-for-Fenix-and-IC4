@@ -5,25 +5,29 @@ connects to the Schwinn IC4 bike (Garmin bug in FTMS "Trainer" mode). The bridge
 sends its data again as a standard **cycling power sensor** that the watch accepts: power, cadence, speed and
 distance. It also reads the heart rate of a **Garmin HRM 600** strap.
 
-On its 4" touch screen, next to the bike, 5 screens changed by the ‹ › buttons of the top bar:
+On its 4" touch screen, next to the bike, 6 screens changed by the ‹ › buttons of the top bar:
 
 * **Connexions**: state of the IC4, Fenix and HRM 600 links ("Réessayer" for the IC4);
 * **Zone 2**: heart rate and cadence gauges, power, distance, time in zone 2, W/bpm, calories and, at the end of the
   session, the cardiac drift;
-* **Intervalles**: intervals at threshold, the time only counts while the heart rate is in the target band;
+* **Seuil**: intervals at threshold, the time only counts while the heart rate is in the target band;
+* **VO₂ max**: fixed time intervals (4×4 by default) driven by the clock and the power, with a power target,
+  optional 20 s surges and a one screen summary (power, power of the last minute, cadence, heart rate, time at
+  ≥ 90 % of the maximum heart rate);
 * **Test LT1**: stepped test with the DFA α1 of the HRM 600 RR intervals, LT1 (α1 = 0.75) and estimated LT2
   (α1 = 0.5), applicable to the heart rate zones;
 * **Zones de FC**: the 5 heart rate zones, adjustable.
 
 Specification: `Firmware/INSTRUCTIONS_CLAUDE_CODE_UI.md`.
 
-| Connexions | Zone 2 | Intervalles |
+| Connexions | Zone 2 | Seuil |
 |---|---|---|
-| ![Connexions](Design/screens/1-connexions.png) | ![Zone 2](Design/screens/2-zone2.png) | ![Intervalles](Design/screens/3-intervalles.png) |
-| **Test LT1** | **Zones de FC** | |
-| ![Test LT1](Design/screens/4-test-lt1.png) | ![Zones de FC](Design/screens/5-zones-fc.png) | |
+| ![Connexions](Design/screens/1-connexions.png) | ![Zone 2](Design/screens/2-zone2.png) | ![Seuil](Design/screens/3-seuil.png) |
+| **VO₂ max** | **Test LT1** | **Zones de FC** |
+| ![VO₂ max](Design/screens/4-vo2max.png) | ![Test LT1](Design/screens/5-test-lt1.png) | ![Zones de FC](Design/screens/6-zones-fc.png) |
 
-Captures of the screen of the bridge (`ui shot`), without the IC4, with the Fenix and the HRM 600 connected.
+Captures of the screen of the bridge (`ui shot`), without the IC4, with the Fenix and the HRM 600 connected (Seuil and
+VO₂ max: nothing connected, VO₂ max during the first effort).
 
 ![ESP32 BaseBoard Picture](Design/ESP32-BaseBoard.png)
 
@@ -169,8 +173,8 @@ Barlow / Barlow Condensed (and Noto for `α → ♥ ✓`), SIL Open Font License
 
 ### Screen
 
-* User interface in `Firmware/main/ui`, specified in `Firmware/INSTRUCTIONS_CLAUDE_CODE_UI.md`: 5 screens in a loop,
-  Connexions → Zone 2 → Intervalles → Test LT1 → Zones de FC, changed by the ‹ › buttons on each side of the page
+* User interface in `Firmware/main/ui`, specified in `Firmware/INSTRUCTIONS_CLAUDE_CODE_UI.md`: 6 screens in a loop,
+  Connexions → Zone 2 → Seuil → VO₂ max → Test LT1 → Zones de FC, changed by the ‹ › buttons on each side of the page
   dots (a swipe did not work well on the resistive screen). Starts on Connexions.
 * Garmin style, black background, Barlow fonts. Top bar: screen name, ‹ page dots ›, time of day (SNTP over WiFi at
   boot, then the WiFi driver is released; grey "--:--" until the time is known), state of the 3 links.
@@ -180,7 +184,8 @@ Barlow / Barlow Condensed (and Noto for `α → ♥ ✓`), SIL Open Font License
 * Sounds (buzzer, `main/ui/ui_sound.c`): a tick on each button; intervals: rising notes at each effort, falling at
   each rest, bip bip when the heart rate reaches the band, Garmin-like ti-du ti-du above it (du-ti du-ti below),
   confirmed after 3 s and repeated every 30 s; LT1 test: 3 beeps at each new stage, one at the end of the
-  stabilisation minute, the same alerts for the power (target ± 8 W, confirmed after 4 s); a short tune at the end;
+  stabilisation minute, the same alerts for the power (target ± 8 W, confirmed after 4 s); VO₂ max: a countdown
+  of the 10 last seconds before each effort, rising notes at each effort and surge, falling at each rest; a short tune at the end;
   two low beeps if the IC4 or the heart rate is lost while pedalling.
 * Speed (`ui benchmark`, LVGL demo, average of 16 scenes): 23 FPS, 21 ms of rendering (17 FPS and 44 ms before):
   flash in QIO at 80 MHz and PSRAM at 80 MHz (code and fonts are read from flash), `memcpy` / strings / `printf` of
@@ -191,7 +196,7 @@ Barlow / Barlow Condensed (and Noto for `α → ♥ ✓`), SIL Open Font License
   (`SPIRAM_TRY_ALLOCATE_WIFI_LWIP` off): in PSRAM the WiFi no longer sent its frames and the time sync failed.
 * Tearing in full screen animations (LVGL benchmark): the MHS 4.0" display gives no TE (vertical sync) signal on its
   connector, the flush cannot follow the refresh of the panel. The UI only redraws small areas.
-* Heart rate zones, settings of the intervals and of the LT1 test, the last 10 LT1 tests (and the stages of the
+* Heart rate zones, settings of the intervals, of the VO₂ max session and of the LT1 test, the last 10 LT1 tests (and the stages of the
   latest) are saved in flash (NVS partition `nvs_ui`), only when they change.
 
 ### Reliability

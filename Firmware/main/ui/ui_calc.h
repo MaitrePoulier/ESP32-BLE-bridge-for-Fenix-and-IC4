@@ -174,6 +174,101 @@
     alert_t band_alert_update(band_alert_t *a, band_pos_t pos, float dt, float hold_s, float repeat_s);
     band_pos_t band_pos(float v, float lo, float hi);
 
+    // ----------------------------------------------------------------------------------------------------------
+    // VO₂max intervals (fixed time): driven by the clock and the power, the heart rate is only measured.
+    // Ready → warm-up → [effort → recovery] × N → cool-down → done. A 10 s countdown ends the phase before each effort.
+    // ----------------------------------------------------------------------------------------------------------
+    #define VO2_MAX_CYCLES   8
+    #define VO2_COUNTDOWN_S  10
+    #define VO2_SURGE_S      20          // Warm-up surges at the effort power, at 6:00 and 8:00
+    #define VO2_POWER_S      3.0f        // Live power: moving average over 3 s
+    #define VO2_COLOR_S      10.0f       // Colour of the power: average over 10 s, only in the current phase
+    #define VO2_LAST_S       60.0f       // Power of the last minute of an effort
+    #define VO2_POWER_TOL    0.05f       // In the target: ±5 %
+    #define VO2_HR_RECOVERY_S 60         // Heart rate 60 s after the end of an effort
+    #define VO2_PRESETS      5
+
+    typedef struct {
+        int16_t warm_s, effort_s, rest_s, cool_s;
+        int16_t p_effort, p_rest;        // W
+        uint8_t cycles, hr_max;          // hr_max: reference, for the statistics only (≥ 90 %)
+        uint8_t surges;                  // Warm-up surges on / off
+        uint8_t reserved;
+    } vo2_settings_t;
+    void vo2_defaults(vo2_settings_t *s);                         // 10:00, 4:00, 3:00, 5:00, 260 W, 120 W, 4, 183, on
+    typedef struct { uint8_t cycles; int16_t effort_s, rest_s; } vo2_preset_t;
+    extern const vo2_preset_t VO2_PRESET[VO2_PRESETS];            // 4×4/3, 5×4/3, 6×4/3, 5×5/3, 8×2/2
+
+    typedef enum { VO2_IDLE = 0, VO2_WARM, VO2_EFFORT, VO2_REST, VO2_COOL, VO2_DONE } vo2_state_t;
+    typedef enum {
+        VO2_EV_NONE = 0,
+        VO2_EV_COUNT,                    // Countdown at 3, 2, 1 s
+        VO2_EV_GO,                       // An effort starts
+        VO2_EV_PHASE,                    // Another phase starts (recovery, cool-down)
+        VO2_EV_SURGE,                    // A warm-up surge starts
+        VO2_EV_SURGE_END,
+        VO2_EV_DONE                      // End of the cool-down
+    } vo2_event_t;
+
+    typedef struct {
+        float time_s;                    // Measured time (pauses excluded; ends early with "Passer")
+        float p_time, p_sum;             // Power: time with a value, Σ P dt
+        float hr_time, hr_sum;           // Heart rate: same
+        uint8_t hr_peak;                 // Highest heart rate of the effort
+        float t_hr90;                    // Time with HR ≥ 90 % of hr_max
+        uint8_t hr_after;                // Heart rate 60 s after the end (0: not measured)
+        float c_time, c_sum;             // Cadence: time with a value, Σ rpm dt
+        float p_last;                    // Mean power of the last minute (the whole effort if shorter); 0: none
+    } vo2_effort_t;
+
+    // Moving average: n buckets of bucket_s seconds (time weighted)
+    typedef struct {
+        float sum[60], time[60];
+        int n, head;
+        float bucket_s, bucket_t;
+    } vo2_win_t;
+
+    typedef struct {
+        vo2_state_t state;
+        bool paused;
+        float t;                         // Time in the phase (s)
+        int cycle;                       // Effort / recovery number, 1..cycles
+        float since_effort;              // Time since the end of the last effort (heart rate after 60 s); <0: none
+        int effort_count;                // Efforts started
+        vo2_effort_t efforts[VO2_MAX_CYCLES];
+        vo2_win_t pw_show;               // Live power shown: VO2_POWER_S
+        vo2_win_t pw_color;              // Its colour: VO2_COLOR_S, emptied at each phase change
+        vo2_win_t pw_last;               // Last minute of the current effort
+    } vo2_t;
+
+    void vo2_init(vo2_t *v);                                      // Idle, empty (call once before use)
+    void vo2_start(vo2_t *v);                                     // → warm-up
+    // Advances the clock (nothing while paused) and measures. Returns the event of this tick (at most one).
+    vo2_event_t vo2_tick(vo2_t *v, const vo2_settings_t *s, float dt, bool p_valid, float p, bool hr_valid, int hr,
+                         bool cad_valid, float cad);
+    void vo2_pause(vo2_t *v, bool paused);
+    vo2_event_t vo2_skip(vo2_t *v, const vo2_settings_t *s);      // "Passer": next phase now
+    void vo2_stop(vo2_t *v);                                      // → done, the statistics stay
+    float vo2_phase_s(const vo2_t *v, const vo2_settings_t *s);   // Length of the current phase (s)
+    float vo2_left_s(const vo2_t *v, const vo2_settings_t *s);    // Time left in the phase
+    int vo2_countdown(const vo2_t *v, const vo2_settings_t *s);   // 10..1 before an effort, 0 otherwise
+    bool vo2_surge(const vo2_t *v, const vo2_settings_t *s);      // A warm-up surge is on
+    float vo2_target_w(const vo2_t *v, const vo2_settings_t *s);  // 0 when idle or done
+    bool vo2_power(const vo2_t *v, float *p);                     // 3 s average; false: no value in the 3 s
+    bool vo2_power_color(const vo2_t *v, float *p);               // 10 s average in the phase, for the colour; false: none
+    band_pos_t vo2_power_band(float p, float target);             // ±5 %
+    // Averages of an effort; false: no value
+    bool vo2_effort_power(const vo2_effort_t *e, float *p);
+    bool vo2_effort_hr(const vo2_effort_t *e, float *hr);
+    bool vo2_effort_cadence(const vo2_effort_t *e, float *rpm);
+    typedef struct {
+        float t_hr90;                    // Total time ≥ 90 % of hr_max over the efforts
+        float p_mean;                    // Mean power of the efforts (time weighted); 0: none
+        float drop_pct;                  // (last − first) / first × 100; 0 with fewer than 2 efforts
+        bool drop_valid;
+    } vo2_totals_t;
+    void vo2_totals(const vo2_t *v, vo2_totals_t *t);
+
     // Linear least squares y = m x + b. false: fewer than 2 points or all x equal.
     bool calc_linfit(const float *x, const float *y, int n, float *m, float *b);
 

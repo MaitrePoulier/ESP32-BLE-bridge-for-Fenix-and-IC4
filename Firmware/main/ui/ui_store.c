@@ -24,6 +24,7 @@ static void defaults(ui_store_t *s)
     memcpy(s->zones, z, sizeof(z));
     s->iv = (iv_settings_t){600, 240, 240, 5, 150, 160};
     s->lt1 = (lt1_settings_t){150, 15, 240, 1.00f, 0.50f};
+    vo2_defaults(&s->vo2);
 }
 
 // Blob = version byte + data
@@ -83,6 +84,7 @@ void UiStore_load(void)
         get_blob(h, "zones", s->zones, sizeof(s->zones));
         get_blob(h, "iv", &s->iv, sizeof(s->iv));
         get_blob(h, "lt1", &s->lt1, sizeof(s->lt1));
+        get_blob(h, "vo2", &s->vo2, sizeof(s->vo2));
         get_blob(h, "hist_n", &s->history_count, sizeof(s->history_count));
         get_blob(h, "hist", s->history, sizeof(s->history));
         get_blob(h, "last", &s->last, sizeof(s->last));
@@ -103,6 +105,7 @@ static void save(void)
     set_blob(h, "zones", s->zones, s_saved.zones, sizeof(s->zones));
     set_blob(h, "iv", &s->iv, &s_saved.iv, sizeof(s->iv));
     set_blob(h, "lt1", &s->lt1, &s_saved.lt1, sizeof(s->lt1));
+    set_blob(h, "vo2", &s->vo2, &s_saved.vo2, sizeof(s->vo2));
     set_blob(h, "hist_n", &s->history_count, &s_saved.history_count, sizeof(s->history_count));
     set_blob(h, "hist", s->history, s_saved.history, sizeof(s->history));
     set_blob(h, "last", &s->last, &s_saved.last, sizeof(s->last));

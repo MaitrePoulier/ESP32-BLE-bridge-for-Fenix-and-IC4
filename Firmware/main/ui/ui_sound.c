@@ -12,6 +12,7 @@ static const buzzer_note_t GO[]      = {{NOTE_C7, 120}, {NOTE_E7, 120}, {NOTE_G7
 static const buzzer_note_t REST[]    = {{NOTE_G7, 120}, {NOTE_E7, 120}, {NOTE_C7, 220}};
 static const buzzer_note_t STAGE[]   = {{NOTE_C8, 100}, {BUZZER_REST, 60}, {NOTE_C8, 100}, {BUZZER_REST, 60},
                                         {NOTE_C8, 100}};
+static const buzzer_note_t COUNT[]   = {{NOTE_E7, 80}};
 static const buzzer_note_t MEASURE[] = {{NOTE_E7, 150}};
 static const buzzer_note_t DONE[]    = {{NOTE_C7, 130}, {NOTE_E7, 130}, {NOTE_G7, 130}, {NOTE_C8, 400}};
 static const buzzer_note_t LOST[]    = {{NOTE_C6, 300}, {BUZZER_REST, 100}, {NOTE_C6, 300}};
@@ -21,6 +22,7 @@ void Sound_reached(void) { PLAY(REACHED); }
 void Sound_above(void)   { PLAY(ABOVE); }
 void Sound_below(void)   { PLAY(BELOW); }
 void Sound_go(void)      { PLAY(GO); }
+void Sound_count(void)   { PLAY(COUNT); }
 void Sound_rest(void)    { PLAY(REST); }
 void Sound_stage(void)   { PLAY(STAGE); }
 void Sound_measure(void) { PLAY(MEASURE); }

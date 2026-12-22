@@ -313,17 +313,39 @@ static void screen_shot(void)
     printf("ui shot: snapshot failed (memory)\n");
     return;
   }
+  // Panels and toasts are on the top layer: taken with their transparency and laid over the screen
+  lv_draw_buf_t *top = NULL;
+  lv_obj_t *layer = lv_layer_top();
+  for (uint32_t i = 0; i < lv_obj_get_child_count(layer); i++) {
+    if (!lv_obj_has_flag(lv_obj_get_child(layer, i), LV_OBJ_FLAG_HIDDEN)) {
+      top = lv_snapshot_take(layer, LV_COLOR_FORMAT_ARGB8888);
+      break;
+    }
+  }
   const uint32_t w = snap->header.w, h = snap->header.h;
   esp_log_level_set("*", ESP_LOG_NONE);   // The logs of the other tasks would cut the lines
   printf("SHOT BEGIN %lu %lu\n", (unsigned long)w, (unsigned long)h);
   for (uint32_t y = 0; y < h; y++) {
-    base64_line(snap->data + y * snap->header.stride, w * 2);
+    uint16_t *row = (uint16_t *)(snap->data + y * snap->header.stride);
+    if (top != NULL && y < top->header.h) {
+      const uint8_t *t = top->data + y * top->header.stride;   // B, G, R, A
+      for (uint32_t x = 0; x < w && x < top->header.w; x++, t += 4) {
+        const uint32_t a = t[3];
+        if (a == 0) continue;
+        const uint32_t r0 = (row[x] >> 11) * 255 / 31, g0 = ((row[x] >> 5) & 63) * 255 / 63, b0 = (row[x] & 31) * 255 / 31;
+        const uint32_t r = (t[2] * a + r0 * (255 - a)) / 255, g = (t[1] * a + g0 * (255 - a)) / 255,
+                       b = (t[0] * a + b0 * (255 - a)) / 255;
+        row[x] = (uint16_t)(((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3));
+      }
+    }
+    base64_line((const uint8_t *)row, w * 2);
     if ((y & 15) == 0) esp_task_wdt_reset();   // About 30 s at 115200 bauds
   }
   printf("SHOT END\n");
   fflush(stdout);
   esp_log_level_set("*", (esp_log_level_t)CONFIG_LOG_DEFAULT_LEVEL);
   lv_draw_buf_destroy(snap);
+  if (top != NULL) lv_draw_buf_destroy(top);
 }
 
 //*********************** UI performance (console "ui perf") ***********************
@@ -393,7 +415,8 @@ static void uiperf_set(bool on)
 //*********************** Requests from the console ***********************
 // LVGL is not thread-safe: the console task posts a request, the LVGL loop (app_main) runs it and gives s_done back
 
-enum gui_request_t { GUI_REQ_TOUCH_CAL, GUI_REQ_TOUCH_TEST, GUI_REQ_BENCHMARK, GUI_REQ_PERF_ON, GUI_REQ_PERF_OFF, GUI_REQ_SHOT, GUI_REQ_PAGE };   // GUI_REQ_PAGE + n: screen n
+enum gui_request_t { GUI_REQ_TOUCH_CAL, GUI_REQ_TOUCH_TEST, GUI_REQ_BENCHMARK, GUI_REQ_PERF_ON, GUI_REQ_PERF_OFF, GUI_REQ_SHOT, GUI_REQ_PAGE,
+                     GUI_REQ_VO2 = 64 };   // GUI_REQ_PAGE + n: screen n; GUI_REQ_VO2 + n: VO₂ max button n
 
 static QueueHandle_t s_requests = NULL;
 static SemaphoreHandle_t s_done = NULL;
@@ -419,6 +442,7 @@ void Gui_requestBenchmark(void)      { gui_request(GUI_REQ_BENCHMARK); }
 void Gui_requestUiPerf(bool on)      { gui_request(on ? GUI_REQ_PERF_ON : GUI_REQ_PERF_OFF); }
 void Gui_requestShot(void)           { gui_request(GUI_REQ_SHOT); }
 void Gui_requestPage(int page)       { gui_request((gui_request_t)(GUI_REQ_PAGE + page)); }
+void Gui_requestVo2(int action)      { gui_request((gui_request_t)(GUI_REQ_VO2 + action)); }
 
 void Gui_processRequests(void)
 {
@@ -432,7 +456,8 @@ void Gui_processRequests(void)
       case GUI_REQ_PERF_OFF:   uiperf_set(false);   break;
       case GUI_REQ_SHOT:       screen_shot();       break;
       default:
-        if (req >= GUI_REQ_PAGE) Ui_showPage(req - GUI_REQ_PAGE);
+        if (req >= GUI_REQ_VO2) Vo2_action(req - GUI_REQ_VO2);
+        else if (req >= GUI_REQ_PAGE) Ui_showPage(req - GUI_REQ_PAGE);
         break;
     }
     xSemaphoreGive(s_done);

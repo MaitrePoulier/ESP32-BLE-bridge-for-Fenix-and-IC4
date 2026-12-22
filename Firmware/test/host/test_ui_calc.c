@@ -282,6 +282,113 @@ static void test_alerts(void)
           "band_pos");
 }
 
+// ------------------------------------------------------------------------------------------------------------
+static void test_vo2(void)
+{
+    vo2_settings_t s;
+    vo2_defaults(&s);
+    CHECK(s.warm_s == 600 && s.effort_s == 240 && s.rest_s == 180 && s.cool_s == 300 && s.p_effort == 260 &&
+          s.p_rest == 120 && s.cycles == 4 && s.hr_max == 183 && s.surges, "defaults");
+    CHECK(VO2_PRESET[4].cycles == 8 && VO2_PRESET[4].effort_s == 120 && VO2_PRESET[3].effort_s == 300, "presets");
+
+    // Whole session, 0.1 s ticks. Power: the target (effort 260 − 10 W per effort); heart rate in an effort
+    // 150 → 180 bpm (≥ 165 = 90 % of 183 for the second half), 125 bpm in the recovery
+    static vo2_t v;
+    vo2_start(&v);
+    int ev_count[8] = {0}, max_count = 0;
+    float target_300 = -1, target_365 = -1;
+    vo2_state_t seq[16]; int nseq = 0; vo2_state_t last = VO2_IDLE;
+    for (int i = 0; i < 40000 && v.state != VO2_DONE; i++) {
+        if (v.state != last && nseq < 16) { seq[nseq++] = v.state; last = v.state; }
+        const int cd = vo2_countdown(&v, &s);
+        if (cd > max_count) max_count = cd;
+        if (v.state == VO2_WARM && target_300 < 0 && v.t >= 300) target_300 = vo2_target_w(&v, &s);
+        if (v.state == VO2_WARM && target_365 < 0 && v.t >= 365) target_365 = vo2_target_w(&v, &s);
+        float p = vo2_target_w(&v, &s);
+        if (v.state == VO2_EFFORT) p -= 10.0f * (v.cycle - 1);
+        const int hr = v.state == VO2_EFFORT ? 150 + (int)(30 * v.t / s.effort_s) : 125;
+        ev_count[vo2_tick(&v, &s, 0.1f, true, p, true, hr, true, v.state == VO2_EFFORT ? 92 - v.cycle : 80)]++;
+    }
+    // Warm-up, 4 × (effort, recovery), cool-down; then done (the loop stops there)
+    CHECK(v.state == VO2_DONE && nseq == 10, "sequence: %d phases", nseq);
+    CHECK(seq[0] == VO2_WARM && seq[1] == VO2_EFFORT && seq[2] == VO2_REST && seq[7] == VO2_EFFORT &&
+          seq[8] == VO2_REST && seq[9] == VO2_COOL, "order");
+    CHECK(ev_count[VO2_EV_GO] == 4 && ev_count[VO2_EV_DONE] == 1 && ev_count[VO2_EV_PHASE] == 5,
+          "go %d done %d phase %d", ev_count[VO2_EV_GO], ev_count[VO2_EV_DONE], ev_count[VO2_EV_PHASE]);
+    CHECK(ev_count[VO2_EV_COUNT] == 12, "countdown beeps 3 × 4: %d", ev_count[VO2_EV_COUNT]);
+    CHECK(ev_count[VO2_EV_SURGE] == 2 && ev_count[VO2_EV_SURGE_END] == 2, "surges");
+    CHECK(max_count == VO2_COUNTDOWN_S, "countdown from 10: %d", max_count);
+    CHECK(target_300 == 120 && target_365 == 260, "warm-up target %f, surge %f", target_300, target_365);
+    CHECK(v.effort_count == 4, "4 efforts");
+    const vo2_effort_t *e = &v.efforts[0];
+    float pe, he;
+    CHECK(NEAR(e->time_s, 240, 0.2) && vo2_effort_power(e, &pe) && NEAR(pe, 260, 0.5), "effort 1: %f s %f W", e->time_s, pe);
+    CHECK(NEAR(e->t_hr90, 120, 1.0), "time ≥ 165 bpm: %f", e->t_hr90);
+    CHECK(e->hr_peak == 179 && vo2_effort_hr(e, &he) && NEAR(he, 164.5, 0.6), "HR peak %d mean %f", e->hr_peak, he);
+    CHECK(e->hr_after == 125 && v.efforts[3].hr_after == 125, "HR 60 s after: %d %d", e->hr_after, v.efforts[3].hr_after);
+    float rpm;
+    CHECK(vo2_effort_cadence(e, &rpm) && NEAR(rpm, 91, 0.01) && vo2_effort_cadence(&v.efforts[3], &rpm) && NEAR(rpm, 88, 0.01),
+          "cadence of the efforts: %f", rpm);
+    CHECK(NEAR(e->p_last, 260, 0.5) && NEAR(v.efforts[3].p_last, 230, 0.5), "last minute %f %f", e->p_last,
+          v.efforts[3].p_last);
+    vo2_totals_t t;
+    vo2_totals(&v, &t);
+    CHECK(NEAR(t.t_hr90, 480, 4) && NEAR(t.p_mean, 245, 0.5), "totals %f s, %f W", t.t_hr90, t.p_mean);
+    CHECK(t.drop_valid && NEAR(t.drop_pct, -30.0 / 260 * 100, 0.2), "drop %f %%", t.drop_pct);
+
+    // Live power: 3 s average
+    vo2_start(&v);
+    for (int i = 0; i < 50; i++) vo2_tick(&v, &s, 0.1f, true, 200, false, 0, false, 0);
+    for (int i = 0; i < 15; i++) vo2_tick(&v, &s, 0.1f, true, 300, false, 0, false, 0);
+    float p3;
+    CHECK(vo2_power(&v, &p3) && NEAR(p3, 250, 4), "3 s average %f", p3);
+    CHECK(vo2_power_band(270, 260) == BAND_IN && vo2_power_band(280, 260) == BAND_ABOVE &&
+          vo2_power_band(240, 260) == BAND_BELOW, "power band ±5 %%");
+    for (int i = 0; i < 40; i++) vo2_tick(&v, &s, 0.1f, false, 0, false, 0, false, 0);
+    CHECK(!vo2_power(&v, &p3), "no power for 4 s: no value");
+
+    // Pause, skip, stop
+    vo2_start(&v);
+    vo2_tick(&v, &s, 1, true, 120, true, 100, false, 0);
+    vo2_pause(&v, true);
+    for (int i = 0; i < 100; i++) vo2_tick(&v, &s, 1, true, 120, true, 100, false, 0);
+    CHECK(NEAR(v.t, 1, 1e-4) && v.state == VO2_WARM, "paused: t %f", v.t);
+    CHECK(vo2_skip(&v, &s) == VO2_EV_GO && v.state == VO2_EFFORT && v.cycle == 1 && !v.paused, "skip the warm-up");
+    for (int i = 0; i < 30; i++) vo2_tick(&v, &s, 1, true, 250, true, 170, false, 0);
+    CHECK(vo2_skip(&v, &s) == VO2_EV_PHASE && v.state == VO2_REST && NEAR(v.efforts[0].time_s, 30, 1e-3),
+          "skip the effort: 30 s kept");
+    CHECK(vo2_countdown(&v, &s) == 0, "no countdown at the start of the recovery");
+    CHECK(NEAR(v.efforts[0].p_last, 250, 0.5), "last minute of a 30 s effort: the whole effort");
+    vo2_stop(&v);
+    CHECK(v.state == VO2_DONE && v.effort_count == 1, "stop: statistics kept");
+
+    // Last minute of the effort: 3:00 at 250 W then 1:00 at 230 W
+    vo2_start(&v);
+    vo2_skip(&v, &s);
+    for (int i = 0; i < 1800; i++) vo2_tick(&v, &s, 0.1f, true, 250, false, 0, true, 90);
+    for (int i = 0; i < 600; i++) vo2_tick(&v, &s, 0.1f, true, 230, false, 0, true, 90);
+    float pm;
+    CHECK(v.state == VO2_REST && vo2_effort_power(&v.efforts[0], &pm) && NEAR(pm, 245, 0.5) &&
+          NEAR(v.efforts[0].p_last, 230, 0.5), "effort %f W, last minute %f W", pm, v.efforts[0].p_last);
+
+    // Colour of the power: 10 s average, emptied at each phase change
+    float pc;
+    for (int i = 0; i < 1795; i++) vo2_tick(&v, &s, 0.1f, true, 120, false, 0, false, 0);   // Recovery at 120 W
+    CHECK(v.state == VO2_REST && vo2_power_color(&v, &pc) && NEAR(pc, 120, 0.5), "colour in the recovery %f", pc);
+    for (int i = 0; i < 10; i++) vo2_tick(&v, &s, 0.1f, true, 260, false, 0, false, 0);     // Effort 2 starts
+    CHECK(v.state == VO2_EFFORT && vo2_power_color(&v, &pc) && NEAR(pc, 260, 0.5), "colour: only the new phase %f", pc);
+    for (int i = 0; i < 200; i++) vo2_tick(&v, &s, 0.1f, true, (i / 5) % 2 ? 275 : 245, false, 0, false, 0);
+    CHECK(vo2_power_color(&v, &pc) && vo2_power_band(pc, 260) == BAND_IN, "pedal strokes ±15 W: in the band %f", pc);
+    for (int i = 0; i < 100; i++) vo2_tick(&v, &s, 0.1f, true, 230, false, 0, false, 0);
+    CHECK(vo2_power_color(&v, &pc) && NEAR(pc, 230, 0.5), "10 s window %f", pc);
+
+    // Warm-up of 6:00: no surge (it would end after the countdown)
+    s.warm_s = 360;
+    vo2_start(&v);
+    v.t = 365;
+    CHECK(!vo2_surge(&v, &s), "no surge in a short warm-up");
+}
+
 int main(void)
 {
     test_gauge();
@@ -291,6 +398,7 @@ int main(void)
     test_intervals();
     test_lt1();
     test_alerts();
+    test_vo2();
     if (failures) printf("%d failure(s)\n", failures);
     else printf("All UI calculation tests passed\n");
     return failures ? 1 : 0;

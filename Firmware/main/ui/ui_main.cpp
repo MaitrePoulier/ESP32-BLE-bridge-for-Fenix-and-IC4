@@ -14,11 +14,11 @@
 #include "esp_timer.h"
 
 #define TICK_MS          100
-#define PAGES            5
+#define PAGES            6
 #define ALPHA_PERIOD_S   5.0f
 #define RR_STALE_US      (5 * 1000000LL)    // No RR that long: α1 not valid, the correction starts again
 
-static const char *const PAGE_NAMES[PAGES] = {"Connexions", "Zone 2", "Intervalles", "Test LT1", "Zones de FC"};
+static const char *const PAGE_NAMES[PAGES] = {"Connexions", "Zone 2", "Seuil", "VO₂ max", "Test LT1", "Zones de FC"};
 
 static lv_obj_t *s_pages[PAGES];
 static int s_page = 0;
@@ -216,8 +216,9 @@ static void page_refresh(const ui_data_t *d)
         case 0: Connections_refresh(d); break;
         case 1: Zone2_refresh(d); break;
         case 2: Intervals_refresh(d); break;
-        case 3: Lt1_refresh(d); break;
-        case 4: Zones_refresh(d); break;
+        case 3: Vo2_refresh(d); break;
+        case 4: Lt1_refresh(d); break;
+        case 5: Zones_refresh(d); break;
     }
 }
 
@@ -250,6 +251,7 @@ static void tick_cb(lv_timer_t *timer)
     lost_alert(&s_data);
     Zone2_tick(&s_data);
     Intervals_tick(&s_data);
+    Vo2_tick(&s_data);
     Lt1_tick(&s_data);
     top_bar_refresh(&s_data);
     page_refresh(&s_data);
@@ -276,8 +278,9 @@ void Ui_create(void)
     Connections_create(s_pages[0]);
     Zone2_create(s_pages[1]);
     Intervals_create(s_pages[2]);
-    Lt1_create(s_pages[3]);
-    Zones_create(s_pages[4]);
+    Vo2_create(s_pages[3]);
+    Lt1_create(s_pages[4]);
+    Zones_create(s_pages[5]);
 
     data_update(&s_data);
     s_page = 0;                  // Starts on the Connexions screen

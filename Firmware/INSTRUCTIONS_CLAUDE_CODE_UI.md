@@ -55,8 +55,8 @@ Toutes les zones et tous les tests sont des valeurs de **vélo** (Schwinn IC4).
 
 Générer avec `lv_font_conv` (ou l'outil en ligne de LVGL), en 4 bpp :
 
-- **Barlow Condensed SemiBold** (chiffres) : 20, 24, 26, 30, 40, 52, 56 px. Chiffres, `: . , – + % W` suffisent.
-- **Barlow Regular / SemiBold** (texte) : 13, 14, 15, 16, 17, 18, 20, 22, 24 px. Inclure les **accents français** et les symboles `α ♥ → – … ✓ « »`.
+- **Barlow Condensed SemiBold** (chiffres) : 20, 24, 26, 30, 38, 40, 42, 52, 56, 80 px. Chiffres, `: . , – + % W /` et les lettres des unités `km`, `bpm`, `rpm`.
+- **Barlow Regular / SemiBold** (texte) : 13, 14, 15, 16, 17, 18, 19, 20, 22, 24 px. Inclure les **accents français** et les symboles `α ₂ ≥ ♥ → – … ✓ « »`.
 - Engrenage : utiliser `LV_SYMBOL_SETTINGS` (police de symboles LVGL) plutôt qu'un glyphe ⚙.
 
 Si la flash manque, réduire le nombre de tailles (par ex. 52 → 56 partout) plutôt que de passer en Montserrat.
@@ -68,14 +68,14 @@ Si la flash manque, réduire le nombre de tailles (par ex. 52 → 56 partout) pl
 ### 3.1 Bandeau du haut (tous les écrans) — y 0 à 40
 
 - À gauche : nom de l'écran (18 px, gris).
-- Juste après : **5 points de page** (6 px, espacés de 5 px), blanc pour l'écran courant, `#5F5E5A` pour les autres.
+- Juste après : **6 points de page** (6 px, espacés de 5 px), blanc pour l'écran courant, `#5F5E5A` pour les autres.
 - À droite : **3 pastilles d'état** (10 px) IC4 / Fenix / HRM 600 — sauf sur l'écran Connexions —, puis l'**heure** `H:MM` (Barlow Condensed 24 px, blanc).
 - Ligne de séparation en y = 40.
 - Zone de contenu : y 41 à 320 (279 px).
 
 ### 3.2 Navigation par glissement
 
-- Ordre des écrans (en boucle) : **1 Connexions → 2 Zone 2 → 3 Intervalles → 4 Test LT1 → 5 Zones de FC** → Connexions.
+- Ordre des écrans (en boucle) : **1 Connexions → 2 Zone 2 → 3 Seuil → 4 VO₂ max → 5 Test LT1 → 6 Zones de FC** → Connexions.
 - **Démarrage sur l'écran Connexions.**
 - Glisser vers la gauche = écran suivant, vers la droite = précédent.
 - Détection (sur le relâchement) : avec `dx = x_relâché − x_appuyé`, `dy = y_relâché − y_appuyé`
@@ -93,7 +93,7 @@ Les réglages, le résultat du test, la fin de séance et la confirmation sont d
 
 ---
 
-## 4. Les 5 écrans
+## 4. Les 6 écrans
 
 ### 4.1 Connexions
 
@@ -121,7 +121,7 @@ Nom de l'appareil en 24 px gras blanc. « Réessayer » relance immédiatement l
 
 **Panneau « Fin de séance »** (2 colonnes de 3 lignes, valeur en Barlow Condensed 24 px) : Durée, En zone 2, Distance, W/bpm moyen, Calories, **Dérive cardiaque** (verte si < 5 %, orange sinon). Note sous le tableau : « Dérive : écart de W/bpm entre la 1re et la 2e moitié de la séance. Sous 5 % : bonne endurance. » Boutons « Continuer » (ferme) et **« Nouvelle séance »** (remet à zéro durée, distance, calories, temps en zone 2 et échantillons de dérive).
 
-### 4.3 Intervalles (seuil sur le vélo)
+### 4.3 Seuil (intervalles au seuil sur le vélo ; écran nommé « Intervalles » jusqu’au 2026-12-22)
 
 - **Bandeau de consigne** (x 14, y 50, 452 × 38, coins 6 px, texte 22 px gras centré). Textes et couleurs : voir § 6.7.
 - **Jauge FC** à gauche (centre 95, 190), avec un **arc blanc de 4 px au rayon 84** qui marque la plage visée `[FC basse, FC haute]` (§ 6.1).
@@ -141,7 +141,34 @@ Nom de l'appareil en 24 px gras blanc. « Réessayer » relance immédiatement l
 | FC basse | 150 bpm | 100 | FC haute − 2 | 1 |
 | FC haute | 160 bpm | FC basse + 2 | 210 | 1 |
 
-### 4.4 Test LT1 (vélo)
+### 4.4 VO₂ max (intervalles courts à temps fixe sur le vélo ; ajouté le 2026-12-22)
+
+Séance de type 4 × 4 min (Helgerud) : **pilotée par l'horloge et la puissance**. La FC réagit 1 à 3 min en retard : elle est seulement affichée et mesurée, elle ne commande rien. La Fenix enregistre la séance (l'utilisateur appuie lui-même sur son bouton Lap) : **rien n'est sauvé** sur le bridge à part les réglages, et le résumé reste en RAM jusqu'à la séance suivante. Pas de règles de suggestion d'une séance à l'autre : c'est l'utilisateur (et son coach) qui ajuste.
+
+- **Bandeau de phase** (x 14, y 50, 452 × 38, coins 6 px, texte 22 px gras centré) ; textes et couleurs : § 6.12.
+- **Chrono de la phase** (temps restant) à gauche en Barlow Condensed 80 px, sous-titre 15 px dessous (« échauffement », « restant »…). Il passe à l'orange pendant les 3 dernières secondes avant un effort.
+- **Puissance en direct** à droite en Barlow Condensed 80 px (moyenne sur 3 s), avec « W · cible X W » dessous. Couleur, calculée sur la **moyenne des 10 dernières secondes de la phase en cours** (sur l'IC4 la puissance varie de ± 10 à 15 W d'un coup de pédale à l'autre : sur 3 s, la couleur clignoterait) : verte dans la cible ± 5 %, orange au-dessus, bleue en dessous, grise sans IC4 (`--`).
+- **Rangée de 4 cases** (y 182) : Moy. effort (W), ♥ FC, FC max effort, Cadence.
+- À l'état **Prêt**, les 4 cases sont remplacées par **5 boutons de format** : `4×4`, `5×4`, `6×4`, `5×5`, `8×2` (effort / récupération : 4:00 / 3:00, sauf 8×2 : 2:00 / 2:00). Le format choisi est vert ; un appui règle cycles, effort et récupération (et les sauve).
+- **Bas** (y 284 à 320) : résumé des réglages (`4 × 4:00 / 3:00 · 260 W`), puis boutons **Pause / Reprendre** et **Passer** (phase suivante tout de suite) pendant la séance, **Résumé** à la fin, pilule **Démarrer / Arrêter / Refaire** (vert / orange / vert), engrenage hors séance.
+
+**Panneau « Réglages VO₂ max »** : grille de **3 colonnes × 3 lignes**. Note en bas : « Accél. : 20 s à la puissance d'effort à 6:00 et 8:00. FC max : stats seulement. »
+
+| Réglage | Défaut | Min | Max | Pas |
+|---|---|---|---|---|
+| Échauffement | 10:00 | 1:00 | 30:00 | 30 s |
+| Accélérations | Oui | Non | Oui | — |
+| Retour au calme | 5:00 | 0:00 | 20:00 | 30 s |
+| Effort | 4:00 | 2:00 | 6:00 | 15 s |
+| Récupération | 3:00 | 1:00 | 5:00 | 15 s |
+| Cycles | 4 | 2 | 8 | 1 |
+| Puissance effort | 260 W | 100 | 600 | 5 |
+| Puissance récup. | 120 W | 50 | 300 | 5 |
+| FC max | 183 bpm | 150 | 220 | 1 |
+
+**Panneau « Résumé VO₂ max »** (s'ouvre à la fin du retour au calme ou sur « Arrêter », et par le bouton « Résumé ») : une ligne par effort, 9 colonnes : **N°, W moy, W fin** (puissance moyenne de la dernière minute de l'effort), **% cible, rpm** (cadence moyenne), **FC moy, FC max, ≥ 90 %** (temps à ≥ 90 % de la FC max), **+60 s** (FC 60 s après la fin de l'effort). Ligne de bilan : `≥ 90 % FC max (165) : 9:05 · efforts 256 W · 1er → dernier −5,7 %`. Bouton « OK ». Une photo de ce panneau suffit pour en garder la trace.
+
+### 4.5 Test LT1 (vélo)
 
 - **Rangée du haut** (y 41 à 111) :
   - à gauche : nom de la phase (« Prêt », « Échauffement », « Palier k », « Terminé », 20 px gras) et dessous le bouton pilule **Démarrer / Arrêter / Refaire** + bouton engrenage (caché pendant le test) ;
@@ -177,7 +204,7 @@ Note : « Rampe fixe 120 → 150 W en 10 min. Arrêt sur « Arrêter » ou α1 s
 - Boutons : « Appliquer aux zones » (seulement s'il y a un LT1), « OK ».
 - **Confirmation** (petite boîte centrée) : « Mettre à jour la zone 2 ? — Haut de la zone 2 : 132 → 146 bpm (LT1 mesuré : 147 bpm). La zone 3 commencera à 147 bpm. » Boutons « Annuler » / « Confirmer ». Voir § 6.10.
 
-### 4.5 Zones de FC
+### 4.6 Zones de FC
 
 Cinq lignes de 54 px, sans défilement :
 - barre verticale de la couleur de la zone (8 × 38, coins ronds) ;
@@ -193,6 +220,7 @@ Cinq lignes de 54 px, sans défilement :
 À sauvegarder en flash et recharger au démarrage :
 - les 5 débuts de zone `Z1..Z5` ;
 - les réglages des intervalles (échauffement, haute intensité, pause, cycles, FC basse, FC haute) ;
+- les réglages VO₂ max (échauffement, accélérations, retour au calme, effort, récupération, cycles, puissances d'effort et de récupération, FC max) ;
 - les réglages du test LT1 (premier palier, incrément, durée, α1 haut, α1 bas) ;
 - l'historique des tests LT1 : au moins les 10 derniers `{date, LT1_bpm, LT1_W, LT2_bpm, LT2_W}` (et idéalement le tableau des paliers du dernier test).
 
@@ -222,7 +250,7 @@ $$x = c_x + r\cos\theta, \qquad y = c_y + r\sin\theta \qquad (r = 70)$$
 
 Le point est un cercle de 18 px de diamètre, rempli de la couleur du segment `i`, bordure noire de 3 px. La zone affichée est `i + 1`.
 
-Arc blanc de la plage visée (écran Intervalles) : rayon 84, épaisseur 4, de `θ(FC basse)` à `θ(FC haute)` (même formule).
+Arc blanc de la plage visée (écran Seuil) : rayon 84, épaisseur 4, de `θ(FC basse)` à `θ(FC haute)` (même formule).
 
 ### 6.2 Zone de FC
 
@@ -367,6 +395,43 @@ Machine à états : `IDLE → EASY → UP → ZONE → REST → (UP …) → DON
 $$T_{\text{zone}} \mathrel{+}= \Delta t \quad \text{si inBand, sinon inchangé}$$
 
 Anneau de progression : arc de `-90°` à `-90° + 360° · f`, avec `f` borné entre 0 et 1.
+
+### 6.12 VO₂ max
+
+Machine à états : `IDLE → WARM → EFFORT → REST → (EFFORT → REST …) → COOL → DONE`. Le dernier effort est suivi de sa récupération (pour mesurer la FC + 60 s), puis du retour au calme ; un retour au calme de 0:00 mène directement à DONE. « Pause » gèle l'horloge et les mesures ; « Passer » termine la phase en cours ; « Arrêter » mène à DONE en gardant les mesures.
+
+| État | Durée | Cible | Bandeau | Couleur |
+|---|---|---|---|---|
+| IDLE | — | — | « Prêt – choisis le format » | `#2C2C2A` |
+| WARM | échauffement | puissance récup. | « Échauffement » | zone 1, texte noir |
+| WARM, accélération | 20 s à 6:00 et 8:00 | puissance effort | « Accélération – 260 W » | orange |
+| EFFORT | effort | puissance effort | « Effort k/N » | zone 5 (rouge) |
+| REST | récupération | puissance récup. | « Récupération k/N » | zone 2 (bleu) |
+| COOL | retour au calme | puissance récup. | « Retour au calme » | zone 1, texte noir |
+| DONE | — | — | « Terminé – bravo » | vert |
+| 10 dernières s avant un effort | | | « Effort k/N dans X s » | orange |
+| en pause | | | « Pause – touche Reprendre » | gris |
+
+Une accélération n'a lieu que si elle se termine avant le compte à rebours du premier effort.
+
+**Sons** : un bip aigu à 3, 2 et 1 s avant chaque effort ; notes montantes au début de chaque effort et de chaque accélération ; notes descendantes au début d'une récupération, du retour au calme et à la fin d'une accélération ; petit air à la fin (et le résumé s'ouvre).
+
+**Mesures** (pauses exclues, par effort) :
+
+$$P_{\text{moy}} = \frac{\sum P\,\Delta t}{\sum \Delta t}\ \text{(temps avec puissance valide)}, \qquad \%\,\text{cible} = \frac{P_{\text{moy}}}{P_{\text{effort}}}$$
+
+- FC moyenne (pondérée par le temps) et FC max de l'effort ;
+- temps à ≥ 90 % de la FC max, avec le test entier `10·HR ≥ 9·FC_max` (183 → 165 bpm) ;
+- FC 60 s après la fin de l'effort (mesurée pendant la récupération ; absente si l'effort suivant commence avant).
+
+**Bilan** : temps total ≥ 90 % sur les efforts, puissance moyenne des efforts (pondérée par le temps), et baisse du premier au dernier effort :
+
+$$\text{baisse} = \frac{P_{\text{dernier}} - P_{\text{premier}}}{P_{\text{premier}}} \times 100\ \%\quad\text{(au moins 2 efforts)}$$
+
+- cadence moyenne (pondérée par le temps) ;
+- puissance de la dernière minute : moyenne glissante sur 60 s (cases de 1 s) vidée au début de l'effort ; si l'effort dure moins d'une minute (« Passer »), c'est la moyenne de tout l'effort.
+
+Puissance en direct : chiffre = moyenne glissante sur 3 s (cases de 0,1 s) ; couleur = moyenne glissante sur 10 s (cases de 0,5 s) **vidée à chaque changement de phase**, pour qu'elle suive tout de suite la nouvelle cible. Dans la cible si `|P − cible| ≤ 5 % · cible`.
 
 ---
 

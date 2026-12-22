@@ -30,6 +30,7 @@
         int zones[HR_ZONES];        // Z1..Z5
         iv_settings_t iv;
         lt1_settings_t lt1;
+        vo2_settings_t vo2;
         uint8_t history_count;      // history[0]: latest
         lt1_record_t history[LT1_HISTORY];
         lt1_last_t last;            // Stages of the latest test
