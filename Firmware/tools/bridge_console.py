@@ -2,10 +2,11 @@
 """Persistent serial console of the IC4 Bridge, for a session during a ride (Windows or Linux).
 
 Opens the port ONCE and keeps it open: every open/close of the port can reset the board (CP2102N DTR/RTS drive
-EN/IO0 through Q2/Q3) and a reset wipes the RR recording held in PSRAM. With the default lines (both asserted)
-the board can even stay held in reset (white screen, no output). Here both lines are released before the open:
-the board resets once at the open, then runs (on Linux; on a Windows 10 laptop, CP210x driver 11.6.0, opening the
-port did not reset it). So: start this BEFORE the ride, and do not stop it until the dump.
+EN/IO0 through Q2/Q3) and a reset wipes the RR recording held in PSRAM. EN is low when RTS is asserted and DTR
+is not. The open raises both lines together, then RTS is released first, then DTR: the RTS-only state never
+happens and the board keeps running (tested on Linux 2026-12-21: no reset, recording kept, also at the close).
+Releasing DTR first, or setting both lines before the open, reset the board. So the bridge can record alone (on
+its battery) and be read when it is plugged in again.
 
 Everything the bridge prints goes to the log file (raw, appended). Commands are sent by appending lines to the
 command file, which is read from the end: from another shell, for example
@@ -46,11 +47,9 @@ def extract(log_path, out_path):
 
 def run(port, log_path, cmd_path):
     import serial  # pyserial
-    s = serial.Serial()
-    s.port, s.baudrate, s.timeout = port, 115200, 0
-    s.dtr = False   # Both lines released BEFORE the open (see above)
-    s.rts = False
-    s.open()
+    s = serial.Serial(port, 115200, timeout=0)   # The open raises DTR and RTS together
+    s.rts = False   # RTS first: the state "RTS asserted, DTR not" (EN low, reset) never happens (see above)
+    s.dtr = False
     log = open(log_path, 'ab', buffering=0)
     if not os.path.exists(cmd_path):
         open(cmd_path, 'w').close()
